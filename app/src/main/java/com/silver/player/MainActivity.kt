@@ -191,7 +191,6 @@ fun SilverPlayerApp() {
     }
     var currentArtist by remember { mutableStateOf("Choose a song to begin") }
     var currentArtworkUri by remember { mutableStateOf<Uri?>(null) }
-    var audioSessionId by remember { mutableIntStateOf(0) }
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var sleepTimerJob by remember { mutableStateOf<Job?>(null) }
@@ -372,10 +371,6 @@ fun SilverPlayerApp() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
-            }
-
-            override fun onAudioSessionIdChanged(sessionId: Int) {
-                audioSessionId = sessionId
             }
 
             override fun onMediaItemTransition(
@@ -840,22 +835,12 @@ fun SilverPlayerApp() {
 
                     // صفحه پخش کامل
 
-                    if (selectedTab == "Equalizer") {
-                        item(key = "equalizer_screen") {
-                            EqualizerScreen(
-                                audioSessionId = audioSessionId,
-                                onBack = { selectedTab = "NowPlaying" }
-                            )
-                        }
-                    }
-
-                    else if (selectedTab == "NowPlaying") {
+                    if (selectedTab == "NowPlaying") {
                         item(key = "now_playing_screen") {
                             NowPlayingScreen(
                                 title = currentTitle,
                                 artist = currentArtist,
                                 artworkUri = currentArtworkUri,
-                                audioSessionId = audioSessionId,
                                 playing = playing,
                                 position = position,
                                 duration = duration,
@@ -872,8 +857,7 @@ fun SilverPlayerApp() {
                                     playbackSpeed = speed
                                     controller?.setPlaybackParameters(PlaybackParameters(speed, 1f))
                                 },
-                                onSleepTimer = { showSleepTimer = true },
-                                onEqualizer = { selectedTab = "Equalizer" }
+                                onSleepTimer = { showSleepTimer = true }
                             )
                         }
                     }
