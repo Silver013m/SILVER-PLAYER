@@ -1,13 +1,17 @@
 
 package com.silver.player
 
+import android.content.ComponentName
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -15,12 +19,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 
 private val Background = Color(0xFF080812)
 private val NeonPurple = Color(0xFFB44CFF)
@@ -39,216 +48,362 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun SilverPlayerApp() {
-    var playing by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf("Home") }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = Background
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    var controller by remember {
+        mutableStateOf<MediaController?>(null)
+    }
+
+    var playing by remember { mutableStateOf(false) }
+    var currentTitle by remember {
+        mutableStateOf("No song selected")
+    }
+    var selectedTab by remember {
+        mutableStateOf("Home")
+    }
+    var errorMessage by remember {
+        mutableStateOf("")
+    }
+
+    val sessionToken = remember {
+        SessionToken(
+            context,
+            ComponentName(context, PlaybackService::class.java)
+        )
+    }
+
+    val controllerFuture = remember(sessionToken) {
+        MediaController.Builder(context, sessionToken)
+            .buildAsync()
+    }
+
+    LaunchedEffect(controllerFuture) {
+        controllerFuture.addListener(
+            {
+                try {
+                    controller = controllerFuture.get()
+                } catch (e: Exception) {
+                    errorMessage = "Playback service connection failed"
+                }
+            },
+            Runnable::run
+        )
+    }
+
+    DisposableEffect(controller) {
+        val player = controller
+
+        val listener = object : Player.Listener {
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playing = isPlaying
+            }
+
+            override fun onMediaItemTransition(
+                mediaItem: MediaItem?,
+                reason: Int
+            ) {
+                currentTitle =
+                    mediaItem?.mediaMetadata?.title?.toString()
+                        ?: "Unknown song"
+            }
+        }
+
+        player?.addListener(listener)
+
+        onDispose {
+            player?.removeListener(listener)
+        }
+    }
+
+    val audioPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris: List<Uri> ->
+
+        if (uris.isNotEmpty()) {
+
+            try {
+                uris.forEach { uri ->
+                    context.contentResolver
+                        .takePersistableUriPermission(
+                            uri,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                }
+            } catch (_: Exception) {
+            }
+
+            val mediaItems = uris.mapIndexed { index, uri ->
+
+                MediaItem.Builder()
+                    .setUri(uri)
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(
+                                uri.lastPathSegment
+                                    ?: "Track ${index + 1}"
+                            )
+                            .build()
+                    )
+                    .build()
+            }
+
+            controller?.let { player ->
+                player.setMediaItems(mediaItems)
+                player.prepare()
+                player.play()
+                errorMessage = ""
+            } ?: run {
+                errorMessage = "Player is still connecting"
+            }
+        }
+    }
+
+    MaterialTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Background
         ) {
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
+                modifier = Modifier.fillMaxSize()
             ) {
 
-                Spacer(Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp)
                 ) {
-                    Column {
-                        Text(
-                            "SILVER",
-                            color = Color.White,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 3.sp
-                        )
 
-                        Text(
-                            "PLAYER",
-                            color = NeonBlue,
-                            fontSize = 12.sp,
-                            letterSpacing = 6.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                    Spacer(Modifier.height(24.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                "SILVER",
+                                color = Color.White,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 3.sp
+                            )
+
+                            Text(
+                                "PLAYER",
+                                color = NeonBlue,
+                                fontSize = 12.sp,
+                                letterSpacing = 6.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        IconButton(onClick = {}) {
+                            Icon(
+                                Icons.Default.Settings,
+                                contentDescription = "Settings",
+                                tint = NeonPurple
+                            )
+                        }
                     }
 
-                    IconButton(onClick = {}) {
-                        Icon(
-                            Icons.Default.Settings,
-                            contentDescription = "Settings",
-                            tint = NeonPurple
-                        )
-                    }
-                }
+                    Spacer(Modifier.height(28.dp))
 
-                Spacer(Modifier.height(28.dp))
-
-                Text(
-                    "Feel the music.",
-                    color = Color.White,
-                    fontSize = 27.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    "Your world. Your sound.",
-                    color = Muted,
-                    fontSize = 14.sp
-                )
-
-                Spacer(Modifier.height(25.dp))
-
-                OutlinedTextField(
-                    value = "",
-                    onValueChange = {},
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(
-                            "Search songs, artists...",
-                            color = Muted
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = null,
-                            tint = NeonBlue
-                        )
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = NeonPurple,
-                        unfocusedBorderColor = Color(0xFF30283E),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        cursorColor = NeonBlue
+                    Text(
+                        "Feel the music.",
+                        color = Color.White,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.Bold
                     )
-                )
 
-                Spacer(Modifier.height(30.dp))
+                    Text(
+                        "Your world. Your sound.",
+                        color = Muted,
+                        fontSize = 14.sp
+                    )
 
-                Text(
-                    "EXPLORE",
-                    color = NeonBlue,
-                    fontSize = 12.sp,
-                    letterSpacing = 3.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                    Spacer(Modifier.height(25.dp))
 
-                Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = "",
+                        onValueChange = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(
+                                "Search songs, artists...",
+                                color = Muted
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = null,
+                                tint = NeonBlue
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = NeonPurple,
+                            unfocusedBorderColor = Color(0xFF30283E),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            cursorColor = NeonBlue
+                        )
+                    )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                    Spacer(Modifier.height(30.dp))
+
+                    Text(
+                        "MY MUSIC",
+                        color = NeonBlue,
+                        fontSize = 12.sp,
+                        letterSpacing = 3.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(Modifier.height(14.dp))
+
                     ExploreCard(
-                        title = "My Music",
-                        subtitle = "Offline library",
+                        title = "Choose Music",
+                        subtitle = "Select songs from your phone",
                         icon = Icons.Default.LibraryMusic,
                         color = NeonPurple,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            audioPicker.launch(arrayOf("audio/*"))
+                        }
                     )
+
+                    Spacer(Modifier.height(14.dp))
 
                     ExploreCard(
-                        title = "Online",
-                        subtitle = "Discover music",
+                        title = "Online Music",
+                        subtitle = "Discover music online",
                         icon = Icons.Default.Cloud,
                         color = NeonBlue,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            selectedTab = "Online"
+                        }
                     )
-                }
 
-                Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(14.dp))
 
-                ExploreCard(
-                    title = "Internet Radio",
-                    subtitle = "Listen to stations worldwide",
-                    icon = Icons.Default.Radio,
-                    color = Color(0xFF00E6B8),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    ExploreCard(
+                        title = "Internet Radio",
+                        subtitle = "Listen to stations worldwide",
+                        icon = Icons.Default.Radio,
+                        color = Color(0xFF00E6B8),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            selectedTab = "Radio"
+                        }
+                    )
 
-                Spacer(Modifier.height(30.dp))
+                    Spacer(Modifier.height(28.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
                     Text(
-                        "YOUR PLAYLISTS",
+                        "YOUR MUSIC",
                         color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp
                     )
 
-                    Text(
-                        "VIEW ALL",
-                        color = NeonPurple,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    Spacer(Modifier.height(15.dp))
 
-                Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PlaylistCard(
+                            "Favorites",
+                            NeonPurple,
+                            Modifier.weight(1f)
+                        )
 
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(4) { index ->
-                        PlaylistCard(index)
+                        PlaylistCard(
+                            "Chill Mix",
+                            NeonBlue,
+                            Modifier.weight(1f)
+                        )
                     }
+
+                    if (errorMessage.isNotEmpty()) {
+                        Spacer(Modifier.height(15.dp))
+                        Text(
+                            errorMessage,
+                            color = Color(0xFFFF6B80),
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    Spacer(Modifier.height(25.dp))
                 }
 
-                Spacer(Modifier.height(25.dp))
-            }
-
-            MiniPlayer(
-                playing = playing,
-                onPlay = { playing = !playing }
-            )
-
-            NavigationBar(
-                containerColor = Color(0xFF10101D),
-                contentColor = Color.White
-            ) {
-                val tabs = listOf(
-                    Triple("Home", Icons.Default.Home, "Home"),
-                    Triple("Search", Icons.Default.Search, "Search"),
-                    Triple("Library", Icons.Default.LibraryMusic, "Library"),
-                    Triple("Radio", Icons.Default.Radio, "Radio")
+                MiniPlayer(
+                    title = currentTitle,
+                    playing = playing,
+                    onPlay = {
+                        controller?.let {
+                            if (it.isPlaying) {
+                                it.pause()
+                            } else {
+                                it.play()
+                            }
+                        }
+                    },
+                    onNext = {
+                        controller?.seekToNextMediaItem()
+                    },
+                    onPrevious = {
+                        controller?.seekToPreviousMediaItem()
+                    }
                 )
 
-                tabs.forEach { (label, icon, key) ->
-                    NavigationBarItem(
-                        selected = selectedTab == key,
-                        onClick = { selectedTab = key },
-                        icon = {
-                            Icon(icon, contentDescription = label)
-                        },
-                        label = {
-                            Text(label, fontSize = 10.sp)
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = NeonBlue,
-                            selectedTextColor = NeonBlue,
-                            indicatorColor = Color(0xFF29203D),
-                            unselectedIconColor = Muted,
-                            unselectedTextColor = Muted
-                        )
+                NavigationBar(
+                    containerColor = Color(0xFF10101D),
+                    contentColor = Color.White
+                ) {
+
+                    val tabs = listOf(
+                        Triple("Home", Icons.Default.Home, "Home"),
+                        Triple("Search", Icons.Default.Search, "Search"),
+                        Triple("Library", Icons.Default.LibraryMusic, "Library"),
+                        Triple("Radio", Icons.Default.Radio, "Radio")
                     )
+
+                    tabs.forEach { (label, icon, key) ->
+
+                        NavigationBarItem(
+                            selected = selectedTab == key,
+                            onClick = {
+                                selectedTab = key
+
+                                if (key == "Library") {
+                                    audioPicker.launch(arrayOf("audio/*"))
+                                }
+                            },
+                            icon = {
+                                Icon(icon, contentDescription = label)
+                            },
+                            label = {
+                                Text(label, fontSize = 10.sp)
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = NeonBlue,
+                                selectedTextColor = NeonBlue,
+                                indicatorColor = Color(0xFF29203D),
+                                unselectedIconColor = Muted,
+                                unselectedTextColor = Muted
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -261,10 +416,13 @@ fun ExploreCard(
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
 ) {
     Card(
-        modifier = modifier.height(112.dp),
+        modifier = modifier
+            .height(105.dp)
+            .clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFF171522)
@@ -274,31 +432,34 @@ fun ExploreCard(
             color.copy(alpha = 0.35f)
         )
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(15.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+
             Icon(
                 icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(25.dp)
+                modifier = Modifier.size(32.dp)
             )
+
+            Spacer(Modifier.width(16.dp))
 
             Column {
                 Text(
                     title,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 15.sp
                 )
 
                 Text(
                     subtitle,
                     color = Muted,
-                    fontSize = 10.sp
+                    fontSize = 11.sp
                 )
             }
         }
@@ -306,29 +467,17 @@ fun ExploreCard(
 }
 
 @Composable
-fun PlaylistCard(index: Int) {
-    val colors = listOf(
-        NeonPurple,
-        NeonBlue,
-        Color(0xFFFF4E9B),
-        Color(0xFF00D6A0)
-    )
+fun PlaylistCard(
+    title: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
 
-    val names = listOf(
-        "Favorites",
-        "Chill Mix",
-        "Energy",
-        "Night Vibes"
-    )
-
-    val color = colors[index]
-
-    Column(
-        modifier = Modifier.width(125.dp)
-    ) {
         Box(
             modifier = Modifier
-                .size(125.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f)
                 .clip(RoundedCornerShape(18.dp))
                 .background(
                     Brush.linearGradient(
@@ -352,7 +501,7 @@ fun PlaylistCard(index: Int) {
         Spacer(Modifier.height(9.dp))
 
         Text(
-            names[index],
+            title,
             color = Color.White,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp
@@ -368,9 +517,13 @@ fun PlaylistCard(index: Int) {
 
 @Composable
 fun MiniPlayer(
+    title: String,
     playing: Boolean,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit
 ) {
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -389,39 +542,42 @@ fun MiniPlayer(
                 NeonPurple.copy(alpha = 0.4f),
                 RoundedCornerShape(18.dp)
             )
-            .padding(12.dp),
+            .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(45.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(NeonPurple.copy(alpha = 0.2f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Default.MusicNote,
-                contentDescription = null,
-                tint = NeonPurple
-            )
-        }
 
-        Spacer(Modifier.width(12.dp))
+        Icon(
+            Icons.Default.MusicNote,
+            contentDescription = null,
+            tint = NeonPurple,
+            modifier = Modifier
+                .padding(8.dp)
+                .size(27.dp)
+        )
 
         Column(
             modifier = Modifier.weight(1f)
         ) {
             Text(
-                "SILVER PLAYER",
+                title,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                maxLines = 1
             )
 
             Text(
-                "Ready to play",
+                if (playing) "Now playing" else "Ready to play",
                 color = Muted,
                 fontSize = 10.sp
+            )
+        }
+
+        IconButton(onClick = onPrevious) {
+            Icon(
+                Icons.Default.SkipPrevious,
+                contentDescription = "Previous",
+                tint = Color.White
             )
         }
 
@@ -429,11 +585,18 @@ fun MiniPlayer(
             Icon(
                 if (playing) Icons.Default.Pause
                 else Icons.Default.PlayArrow,
-                contentDescription = "Play",
+                contentDescription = "Play or Pause",
                 tint = NeonBlue,
                 modifier = Modifier.size(30.dp)
             )
         }
+
+        IconButton(onClick = onNext) {
+            Icon(
+                Icons.Default.SkipNext,
+                contentDescription = "Next",
+                tint = Color.White
+            )
+        }
     }
 }
-
