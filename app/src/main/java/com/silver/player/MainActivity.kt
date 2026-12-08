@@ -197,6 +197,7 @@ fun SilverPlayerApp() {
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
     var shuffleEnabled by remember { mutableStateOf(false) }
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
+    var recentlyPlayedIds by remember { mutableStateOf(preferences.getString("recently_played_ids", "")?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()) }
 
     var selectedTab by remember {
         mutableStateOf("Home")
@@ -392,6 +393,12 @@ fun SilverPlayerApp() {
                         ?: "Unknown song"
                 currentArtist = mediaItem?.mediaMetadata?.artist?.toString() ?: "Unknown artist"
                 currentArtworkUri = mediaItem?.mediaMetadata?.artworkUri
+                val playedUri = player?.currentMediaItem?.localConfiguration?.uri
+                val playedTrack = audioTracks.firstOrNull { it.uri == playedUri }
+                if (playedTrack != null) {
+                    recentlyPlayedIds = (listOf(playedTrack.id) + recentlyPlayedIds.filterNot { it == playedTrack.id }).take(30)
+                    preferences.edit().putString("recently_played_ids", recentlyPlayedIds.joinToString(",")).apply()
+                }
             }
 
             override fun onPlayerError(
@@ -403,8 +410,12 @@ fun SilverPlayerApp() {
         }
 
         player?.let {
+            it.shuffleModeEnabled = preferences.getBoolean("shuffle_enabled", false)
+            it.repeatMode = preferences.getInt("repeat_mode", Player.REPEAT_MODE_OFF)
             shuffleEnabled = it.shuffleModeEnabled
             repeatMode = it.repeatMode
+            playbackSpeed = preferences.getFloat("playback_speed", 1f)
+            it.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
             it.addListener(listener)
         }
 
@@ -639,16 +650,16 @@ fun SilverPlayerApp() {
             else -> emptyList()
         }
 
-        val chosen = if (mood == "surprise") {
-            audioTracks.shuffled().take(25)
-        } else {
-            val matches = audioTracks.filter { track ->
-                val text = "\${track.title} \${track.artist}".lowercase()
-                keywords.any { text.contains(it.lowercase()) }
-            }
-            val source = if (matches.size >= 3) matches else audioTracks
-            source.shuffled().take(25)
+        val moodMatches = if (mood == "surprise") emptyList() else audioTracks.filter { track ->
+            val text = "${track.title} ${track.artist}".lowercase()
+            keywords.any { text.contains(it.lowercase()) }
         }
+        val source = if (mood == "surprise") audioTracks else if (moodMatches.size >= 3) moodMatches else audioTracks
+        val recentSet = recentlyPlayedIds.take(8).toSet()
+        val freshSource = source.filterNot { it.id in recentSet }.ifEmpty { source }
+        val favoriteSource = freshSource.filter { it.id.toString() in favoriteIds }
+        val prioritized = if (favoriteSource.isNotEmpty()) favoriteSource.shuffled() + freshSource.filterNot { it.id.toString() in favoriteIds }.shuffled() else freshSource.shuffled()
+        val chosen = prioritized.distinctBy { it.id }.take(25)
 
         val items = chosen.mapNotNull { track -> trackIndexes[track.id]?.let { mediaItems.getOrNull(it) } }
         if (items.isEmpty()) {
@@ -658,6 +669,7 @@ fun SilverPlayerApp() {
         try {
             player.setShuffleModeEnabled(false)
             player.repeatMode = Player.REPEAT_MODE_ALL
+            preferences.edit().putBoolean("shuffle_enabled", false).putInt("repeat_mode", Player.REPEAT_MODE_ALL).apply()
             player.setMediaItems(items, 0, C.TIME_UNSET)
             player.prepare()
             player.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
@@ -709,7 +721,7 @@ fun SilverPlayerApp() {
                 text = {
                     Column {
                         Text("Pause playback automatically after:")
-                        listOf(15, 30, 45, 60, 90).forEach { minutes ->
+                        listOf(10, 15, 20, 30, 45, 60, 90, 120, 180).forEach { minutes ->
                             TextButton(
                                 onClick = {
                                     sleepTimerJob?.cancel()
@@ -872,6 +884,8 @@ fun SilverPlayerApp() {
                                     "Radio" -> "INTERNET RADIO"
                                     "NowPlaying" -> "NOW PLAYING"
                                     "AiDJ" -> "SILVER AI DJ"
+                                    "Queue" -> "PLAY QUEUE"
+                                    "History" -> "LISTENING HISTORY"
                                     else -> "Feel the music."
                                 },
                                 color = Color.White,
@@ -920,11 +934,12 @@ fun SilverPlayerApp() {
                                 },
                                 onNext = { controller?.seekToNextMediaItem() },
                                 onPrevious = { controller?.seekToPreviousMediaItem() },
-                                onShuffleToggle = { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } },
-                                onRepeatCycle = { controller?.let { it.repeatMode = when (it.repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE; Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF } } },
+                                onShuffleToggle = { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled; shuffleEnabled = it.shuffleModeEnabled; preferences.edit().putBoolean("shuffle_enabled", it.shuffleModeEnabled).apply() } },
+                                onRepeatCycle = { controller?.let { it.repeatMode = when (it.repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE; Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF }; repeatMode = it.repeatMode; preferences.edit().putInt("repeat_mode", it.repeatMode).apply() } },
                                 onSeek = { controller?.seekTo(it) },
                                 onSpeedChange = { speed ->
                                     playbackSpeed = speed
+                                    preferences.edit().putFloat("playback_speed", speed).apply()
                                     controller?.setPlaybackParameters(PlaybackParameters(speed, 1f))
                                 },
                                 onSleepTimer = { showSleepTimer = true }
@@ -932,6 +947,44 @@ fun SilverPlayerApp() {
                         }
                     }
 
+                    else if (selectedTab == "Queue") {
+                        item(key = "queue_screen") {
+                            val player = controller
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("UP NEXT • ${player?.mediaItemCount ?: 0} TRACKS", color = NeonBlue, fontWeight = FontWeight.Bold)
+                                if (player == null || player.mediaItemCount == 0) Text("Your playback queue is empty.", color = Muted)
+                                else for (index in 0 until player.mediaItemCount) {
+                                    val mediaItem = player.getMediaItemAt(index)
+                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)), shape = RoundedCornerShape(14.dp)) {
+                                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("${index + 1}", color = NeonBlue, modifier = Modifier.width(28.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(mediaItem.mediaMetadata.title?.toString() ?: "Unknown song", color = Color.White, maxLines = 1)
+                                                Text(mediaItem.mediaMetadata.artist?.toString() ?: "Unknown artist", color = Muted, fontSize = 11.sp, maxLines = 1)
+                                            }
+                                            if (index != player.currentMediaItemIndex) {
+                                                IconButton(onClick = { player.seekToDefaultPosition(index); player.play() }) { Icon(Icons.Default.PlayArrow, contentDescription = "Play this track", tint = NeonBlue) }
+                                                IconButton(onClick = { player.removeMediaItem(index) }) { Icon(Icons.Default.Close, contentDescription = "Remove from queue", tint = Color(0xFFFF6B80)) }
+                                            } else Text("NOW", color = NeonPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else if (selectedTab == "History") {
+                        item(key = "history_screen") {
+                            val historyTracks = recentlyPlayedIds.mapNotNull { id -> audioTracks.firstOrNull { it.id == id } }
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("RECENTLY PLAYED", color = NeonBlue, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { recentlyPlayedIds = emptyList(); preferences.edit().remove("recently_played_ids").apply() }) { Text("CLEAR", color = Color(0xFFFF6B80)) }
+                                }
+                                if (historyTracks.isEmpty()) Text("Your listening history will appear here.", color = Muted)
+                                historyTracks.forEach { track -> PlaylistTrackRow(track = track, onClick = { playTrack(trackIndexes[track.id] ?: 0); selectedTab = "NowPlaying" }, onRemove = { recentlyPlayedIds = recentlyPlayedIds - track.id; preferences.edit().putString("recently_played_ids", recentlyPlayedIds.joinToString(",")).apply() }) }
+                            }
+                        }
+                    }
                     else if (selectedTab == "AiDJ") {
                         item(key = "ai_dj_screen") {
                             AiDjScreen(
@@ -1031,14 +1084,13 @@ fun SilverPlayerApp() {
                         }
 
                         item(key = "home_ai_dj") {
-                            ExploreCard(
-                                title = "SILVER AI DJ",
-                                subtitle = "Smart mixes, moods and surprises",
-                                icon = Icons.Default.AutoAwesome,
-                                color = NeonPurple,
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = { selectedTab = "AiDJ" }
-                            )
+                            ExploreCard(title = "SILVER AI DJ", subtitle = "Smart mixes, moods and surprises", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
+                        }
+                        item(key = "home_queue") {
+                            ExploreCard(title = "Play Queue", subtitle = "View, play and remove upcoming tracks", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
+                        }
+                        item(key = "home_history") {
+                            ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
                         }
 
                         item(key = "home_collection") {
