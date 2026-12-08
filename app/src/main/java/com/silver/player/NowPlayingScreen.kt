@@ -172,7 +172,9 @@ fun NowPlayingScreen(
             }
         }
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(12.dp))
+        DynamicVisualizer(playing = playing, accent = animatedAccent)
+        Spacer(Modifier.height(14.dp))
         Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(5.dp))
         Text(artist, color = Color(0xFFAAA5BA), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
