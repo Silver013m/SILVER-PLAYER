@@ -5,6 +5,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
+@androidx.media3.common.util.UnstableApi
 class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
@@ -14,7 +15,6 @@ class PlaybackService : MediaSessionService() {
     private var resumeAfterDeviceReconnect = false
     private var audioDeviceCallback: android.media.AudioDeviceCallback? = null
 
-    @OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
 
