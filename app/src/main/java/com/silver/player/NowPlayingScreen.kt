@@ -31,6 +31,7 @@ fun NowPlayingScreen(
     title: String,
     artist: String,
     artworkUri: Uri?,
+    audioSessionId: Int,
     playing: Boolean,
     position: Long,
     duration: Long,
@@ -42,7 +43,8 @@ fun NowPlayingScreen(
     onPrevious: () -> Unit,
     onSeek: (Long) -> Unit,
     onSpeedChange: (Float) -> Unit,
-    onSleepTimer: () -> Unit
+    onSleepTimer: () -> Unit,
+    onEqualizer: () -> Unit
 ) {
     var seekValue by remember(position, duration) {
         mutableFloatStateOf(position.toFloat().coerceIn(0f, duration.coerceAtLeast(1L).toFloat()))
@@ -154,6 +156,11 @@ fun NowPlayingScreen(
             Icon(Icons.Default.Timer, contentDescription = null)
             Spacer(Modifier.width(6.dp))
             Text("Set sleep timer")
+        }
+        TextButton(onClick = onEqualizer, enabled = audioSessionId > 0) {
+            Icon(Icons.Default.Equalizer, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text("Open equalizer")
         }
     }
 }
