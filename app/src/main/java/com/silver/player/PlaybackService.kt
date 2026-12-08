@@ -99,12 +99,9 @@ class PlaybackService : MediaSessionService() {
         }
         loudnessEnhancer?.release()
         loudnessEnhancer = null
-        mediaSession?.run {
-            player.release()
-            release()
-        }
-
+        mediaSession?.release()
         mediaSession = null
+        if (::player.isInitialized) player.release()
         super.onDestroy()
     }
 }
