@@ -35,11 +35,13 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -179,6 +181,11 @@ fun SilverPlayerApp() {
     var currentTitle by remember {
         mutableStateOf("No song selected")
     }
+    var currentArtist by remember { mutableStateOf("Choose a song to begin") }
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
+    var showSleepTimer by remember { mutableStateOf(false) }
+    var sleepTimerJob by remember { mutableStateOf<Job?>(null) }
+    var sleepTimerMinutes by remember { mutableIntStateOf(0) }
 
     var selectedTab by remember {
         mutableStateOf("Home")
@@ -363,6 +370,7 @@ fun SilverPlayerApp() {
                 currentTitle =
                     mediaItem?.mediaMetadata?.title?.toString()
                         ?: "Unknown song"
+                currentArtist = mediaItem?.mediaMetadata?.artist?.toString() ?: "Unknown artist"
             }
 
             override fun onPlayerError(
@@ -498,6 +506,7 @@ fun SilverPlayerApp() {
             )
 
             player.prepare()
+            player.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
             player.play()
 
             errorMessage = ""
@@ -573,8 +582,10 @@ fun SilverPlayerApp() {
                 .build()
             player.setMediaItem(item)
             player.prepare()
+            player.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
             player.play()
             currentTitle = title
+            currentArtist = artist
             errorMessage = ""
         } catch (e: Exception) {
             errorMessage = "Could not start online playback."
@@ -613,6 +624,42 @@ fun SilverPlayerApp() {
     }
 
     MaterialTheme {
+
+        if (showSleepTimer) {
+            AlertDialog(
+                onDismissRequest = { showSleepTimer = false },
+                title = { Text("Sleep timer") },
+                text = {
+                    Column {
+                        Text("Pause playback automatically after:")
+                        listOf(15, 30, 45, 60, 90).forEach { minutes ->
+                            TextButton(
+                                onClick = {
+                                    sleepTimerJob?.cancel()
+                                    sleepTimerMinutes = minutes
+                                    sleepTimerJob = scope.launch {
+                                        delay(minutes * 60_000L)
+                                        controller?.pause()
+                                        sleepTimerMinutes = 0
+                                    }
+                                    showSleepTimer = false
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("$minutes minutes") }
+                        }
+                        if (sleepTimerMinutes > 0) {
+                            TextButton(onClick = {
+                                sleepTimerJob?.cancel()
+                                sleepTimerJob = null
+                                sleepTimerMinutes = 0
+                                showSleepTimer = false
+                            }) { Text("Cancel active timer", color = Color(0xFFFF6B80)) }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showSleepTimer = false }) { Text("Close") } }
+            )
+        }
 
         if (showCreatePlaylist) {
             AlertDialog(
@@ -746,6 +793,7 @@ fun SilverPlayerApp() {
                                     "Favorites" -> "FAVORITES"
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
+                                    "NowPlaying" -> "NOW PLAYING"
                                     else -> "Feel the music."
                                 },
                                 color = Color.White,
@@ -773,9 +821,37 @@ fun SilverPlayerApp() {
                         }
                     }
 
+                    // صفحه پخش کامل
+
+                    if (selectedTab == "NowPlaying") {
+                        item(key = "now_playing_screen") {
+                            NowPlayingScreen(
+                                title = currentTitle,
+                                artist = currentArtist,
+                                playing = playing,
+                                position = position,
+                                duration = duration,
+                                speed = playbackSpeed,
+                                sleepTimerMinutes = sleepTimerMinutes,
+                                onBack = { selectedTab = "Home" },
+                                onPlayPause = {
+                                    controller?.let { if (it.isPlaying) it.pause() else it.play() }
+                                },
+                                onNext = { controller?.seekToNextMediaItem() },
+                                onPrevious = { controller?.seekToPreviousMediaItem() },
+                                onSeek = { controller?.seekTo(it) },
+                                onSpeedChange = { speed ->
+                                    playbackSpeed = speed
+                                    controller?.setPlaybackParameters(PlaybackParameters(speed, 1f))
+                                },
+                                onSleepTimer = { showSleepTimer = true }
+                            )
+                        }
+                    }
+
                     // صفحه اصلی
 
-                    if (selectedTab == "Home") {
+                    else if (selectedTab == "Home") {
 
                         item(key = "home_library") {
 
@@ -1204,6 +1280,7 @@ fun SilverPlayerApp() {
 
                 MiniPlayer(
                     title = currentTitle,
+                    onOpen = { selectedTab = "NowPlaying" },
                     playing = playing,
                     position = position,
                     duration = duration,
@@ -1493,6 +1570,7 @@ fun ExploreCard(
 fun MiniPlayer(
     title: String,
     playing: Boolean,
+    onOpen: () -> Unit,
     position: Long,
     duration: Long,
     onPlay: () -> Unit,
@@ -1544,6 +1622,7 @@ fun MiniPlayer(
                 horizontal = 12.dp,
                 vertical = 10.dp
             )
+            .clickable(onClick = onOpen)
     ) {
 
         Row(
