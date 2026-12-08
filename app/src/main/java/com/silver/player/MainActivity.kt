@@ -10,8 +10,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -30,6 +28,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import kotlinx.coroutines.delay
 
 private val Background = Color(0xFF080812)
 private val NeonPurple = Color(0xFFB44CFF)
@@ -39,7 +38,6 @@ private val Muted = Color(0xFF9995AA)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
             SilverPlayerApp()
         }
@@ -65,6 +63,9 @@ fun SilverPlayerApp() {
     var errorMessage by remember {
         mutableStateOf("")
     }
+
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
 
     val sessionToken = remember {
         SessionToken(
@@ -117,6 +118,25 @@ fun SilverPlayerApp() {
         }
     }
 
+    LaunchedEffect(controller) {
+        while (true) {
+            controller?.let { player ->
+                val playerDuration = player.duration
+
+                duration = if (playerDuration > 0) {
+                    playerDuration
+                } else {
+                    0L
+                }
+
+                position = player.currentPosition.coerceAtLeast(0L)
+                playing = player.isPlaying
+            }
+
+            delay(500)
+        }
+    }
+
     val audioPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris: List<Uri> ->
@@ -125,11 +145,10 @@ fun SilverPlayerApp() {
 
             try {
                 uris.forEach { uri ->
-                    context.contentResolver
-                        .takePersistableUriPermission(
-                            uri,
-                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        )
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
                 }
             } catch (_: Exception) {
             }
@@ -349,6 +368,8 @@ fun SilverPlayerApp() {
                 MiniPlayer(
                     title = currentTitle,
                     playing = playing,
+                    position = position,
+                    duration = duration,
                     onPlay = {
                         controller?.let {
                             if (it.isPlaying) {
@@ -363,6 +384,9 @@ fun SilverPlayerApp() {
                     },
                     onPrevious = {
                         controller?.seekToPreviousMediaItem()
+                    },
+                    onSeek = { newPosition ->
+                        controller?.seekTo(newPosition)
                     }
                 )
 
@@ -519,12 +543,26 @@ fun PlaylistCard(
 fun MiniPlayer(
     title: String,
     playing: Boolean,
+    position: Long,
+    duration: Long,
     onPlay: () -> Unit,
     onNext: () -> Unit,
-    onPrevious: () -> Unit
+    onPrevious: () -> Unit,
+    onSeek: (Long) -> Unit
 ) {
 
-    Row(
+    var dragging by remember { mutableStateOf(false) }
+    var draggingPosition by remember { mutableFloatStateOf(0f) }
+
+    val maxDuration = duration.coerceAtLeast(1L).toFloat()
+
+    val sliderPosition = if (dragging) {
+        draggingPosition
+    } else {
+        position.toFloat().coerceIn(0f, maxDuration)
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -542,60 +580,103 @@ fun MiniPlayer(
                 NeonPurple.copy(alpha = 0.4f),
                 RoundedCornerShape(18.dp)
             )
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
 
-        Icon(
-            Icons.Default.MusicNote,
-            contentDescription = null,
-            tint = NeonPurple,
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Icon(
+                Icons.Default.MusicNote,
+                contentDescription = null,
+                tint = NeonPurple,
+                modifier = Modifier
+                    .padding(end = 10.dp)
+                    .size(27.dp)
+            )
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    title,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
+
+                Text(
+                    if (playing) "Now playing" else "Ready to play",
+                    color = Muted,
+                    fontSize = 10.sp
+                )
+            }
+
+            IconButton(onClick = onPrevious) {
+                Icon(
+                    Icons.Default.SkipPrevious,
+                    contentDescription = "Previous",
+                    tint = Color.White
+                )
+            }
+
+            IconButton(onClick = onPlay) {
+                Icon(
+                    if (playing) Icons.Default.Pause
+                    else Icons.Default.PlayArrow,
+                    contentDescription = "Play or Pause",
+                    tint = NeonBlue,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+
+            IconButton(onClick = onNext) {
+                Icon(
+                    Icons.Default.SkipNext,
+                    contentDescription = "Next",
+                    tint = Color.White
+                )
+            }
+        }
+
+        Slider(
+            value = sliderPosition,
+            onValueChange = { value ->
+                dragging = true
+                draggingPosition = value
+                onSeek(value.toLong())
+            },
+            onValueChangeFinished = {
+                dragging = false
+            },
+            valueRange = 0f..maxDuration,
+            enabled = duration > 0,
+            colors = SliderDefaults.colors(
+                thumbColor = NeonBlue,
+                activeTrackColor = NeonPurple,
+                inactiveTrackColor = Color(0xFF494052)
+            ),
             modifier = Modifier
-                .padding(8.dp)
-                .size(27.dp)
+                .fillMaxWidth()
+                .height(25.dp)
         )
 
-        Column(
-            modifier = Modifier.weight(1f)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                title,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                maxLines = 1
+                formatDuration(position),
+                color = NeonBlue,
+                fontSize = 10.sp
             )
 
             Text(
-                if (playing) "Now playing" else "Ready to play",
+                formatDuration(duration),
                 color = Muted,
                 fontSize = 10.sp
-            )
-        }
-
-        IconButton(onClick = onPrevious) {
-            Icon(
-                Icons.Default.SkipPrevious,
-                contentDescription = "Previous",
-                tint = Color.White
-            )
-        }
-
-        IconButton(onClick = onPlay) {
-            Icon(
-                if (playing) Icons.Default.Pause
-                else Icons.Default.PlayArrow,
-                contentDescription = "Play or Pause",
-                tint = NeonBlue,
-                modifier = Modifier.size(30.dp)
-            )
-        }
-
-        IconButton(onClick = onNext) {
-            Icon(
-                Icons.Default.SkipNext,
-                contentDescription = "Next",
-                tint = Color.White
             )
         }
     }
