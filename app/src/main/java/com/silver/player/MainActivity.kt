@@ -198,6 +198,7 @@ fun SilverPlayerApp() {
     var shuffleEnabled by remember { mutableStateOf(false) }
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var recentlyPlayedIds by remember { mutableStateOf<List<Long>>(preferences.getString("recently_played_ids", "")?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()) }
+    var playCounts by remember { mutableStateOf(preferences.getString("play_counts", "")?.split(",")?.mapNotNull { entry -> entry.split(":").takeIf { it.size == 2 }?.let { it[0].toLongOrNull()?.let { id -> id to (it[1].toIntOrNull() ?: 0) } } }?.toMap() ?: emptyMap()) }
 
     var selectedTab by remember {
         mutableStateOf("Home")
@@ -398,6 +399,8 @@ fun SilverPlayerApp() {
                 if (playedTrack != null) {
                     recentlyPlayedIds = (listOf(playedTrack.id) + recentlyPlayedIds.filterNot { it == playedTrack.id }).take(30)
                     preferences.edit().putString("recently_played_ids", recentlyPlayedIds.joinToString(",")).apply()
+                    playCounts = playCounts + (playedTrack.id to ((playCounts[playedTrack.id] ?: 0) + 1))
+                    preferences.edit().putString("play_counts", playCounts.entries.joinToString(",") { "${it.key}:${it.value}" }).apply()
                 }
             }
 
@@ -886,6 +889,7 @@ fun SilverPlayerApp() {
                                     "AiDJ" -> "SILVER AI DJ"
                                     "Queue" -> "PLAY QUEUE"
                                     "History" -> "LISTENING HISTORY"
+                                    "ForYou" -> "MADE FOR YOU"
                                     else -> "Feel the music."
                                 },
                                 color = Color.White,
@@ -968,6 +972,19 @@ fun SilverPlayerApp() {
                                             } else Text("NOW", color = NeonPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+                    else if (selectedTab == "ForYou") {
+                        item(key = "for_you_screen") {
+                            val recommended = audioTracks.sortedWith(compareByDescending<AudioTrack> { playCounts[it.id] ?: 0 }.thenByDescending { it.id.toString() in favoriteIds }.thenBy { recentlyPlayedIds.indexOf(it.id).let { index -> if (index < 0) Int.MAX_VALUE else index } }).take(30)
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("YOUR LISTENING TASTE", color = NeonBlue, fontWeight = FontWeight.Bold)
+                                Text("Recommendations learn from your listening history and favorites. Your data stays on this device.", color = Muted, fontSize = 12.sp)
+                                if (recommended.isEmpty()) Text("Play a few songs to build your personal recommendations.", color = Muted)
+                                recommended.forEach { track ->
+                                    PlaylistTrackRow(track = track, onClick = { playTrack(trackIndexes[track.id] ?: -1); selectedTab = "NowPlaying" }, onRemove = { })
                                 }
                             }
                         }
@@ -1088,6 +1105,9 @@ fun SilverPlayerApp() {
                         }
                         item(key = "home_queue") {
                             ExploreCard(title = "Play Queue", subtitle = "View, play and remove upcoming tracks", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
+                        }
+                        item(key = "home_for_you") {
+                            ExploreCard(title = "Made for You", subtitle = "Personal recommendations from your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
                         }
                         item(key = "home_history") {
                             ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
