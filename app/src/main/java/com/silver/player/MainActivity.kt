@@ -36,6 +36,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.Dispatchers
@@ -163,6 +164,7 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
     return tracks
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun SilverPlayerApp() {
 
@@ -189,6 +191,7 @@ fun SilverPlayerApp() {
     }
     var currentArtist by remember { mutableStateOf("Choose a song to begin") }
     var currentArtworkUri by remember { mutableStateOf<Uri?>(null) }
+    var audioSessionId by remember { mutableIntStateOf(0) }
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var sleepTimerJob by remember { mutableStateOf<Job?>(null) }
@@ -369,6 +372,10 @@ fun SilverPlayerApp() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
+            }
+
+            override fun onAudioSessionIdChanged(sessionId: Int) {
+                audioSessionId = sessionId
             }
 
             override fun onMediaItemTransition(
@@ -839,6 +846,7 @@ fun SilverPlayerApp() {
                                 title = currentTitle,
                                 artist = currentArtist,
                                 artworkUri = currentArtworkUri,
+                                audioSessionId = audioSessionId,
                                 playing = playing,
                                 position = position,
                                 duration = duration,
@@ -855,7 +863,8 @@ fun SilverPlayerApp() {
                                     playbackSpeed = speed
                                     controller?.setPlaybackParameters(PlaybackParameters(speed, 1f))
                                 },
-                                onSleepTimer = { showSleepTimer = true }
+                                onSleepTimer = { showSleepTimer = true },
+                                onEqualizer = { selectedTab = "Equalizer" }
                             )
                         }
                     }
