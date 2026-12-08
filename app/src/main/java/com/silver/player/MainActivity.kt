@@ -195,6 +195,8 @@ fun SilverPlayerApp() {
     var showSleepTimer by remember { mutableStateOf(false) }
     var sleepTimerJob by remember { mutableStateOf<Job?>(null) }
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
+    var shuffleEnabled by remember { mutableStateOf(false) }
+    var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
 
     var selectedTab by remember {
         mutableStateOf("Home")
@@ -373,6 +375,14 @@ fun SilverPlayerApp() {
                 playing = isPlaying
             }
 
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                shuffleEnabled = shuffleModeEnabled
+            }
+
+            override fun onRepeatModeChanged(newRepeatMode: Int) {
+                repeatMode = newRepeatMode
+            }
+
             override fun onMediaItemTransition(
                 mediaItem: MediaItem?,
                 reason: Int
@@ -392,7 +402,11 @@ fun SilverPlayerApp() {
             }
         }
 
-        player?.addListener(listener)
+        player?.let {
+            shuffleEnabled = it.shuffleModeEnabled
+            repeatMode = it.repeatMode
+            it.addListener(listener)
+        }
 
         onDispose {
             player?.removeListener(listener)
@@ -846,12 +860,16 @@ fun SilverPlayerApp() {
                                 duration = duration,
                                 speed = playbackSpeed,
                                 sleepTimerMinutes = sleepTimerMinutes,
+                                shuffleEnabled = shuffleEnabled,
+                                repeatMode = repeatMode,
                                 onBack = { selectedTab = "Home" },
                                 onPlayPause = {
                                     controller?.let { if (it.isPlaying) it.pause() else it.play() }
                                 },
                                 onNext = { controller?.seekToNextMediaItem() },
                                 onPrevious = { controller?.seekToPreviousMediaItem() },
+                                onShuffleToggle = { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } },
+                                onRepeatCycle = { controller?.let { it.repeatMode = when (it.repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE; Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF } } },
                                 onSeek = { controller?.seekTo(it) },
                                 onSpeedChange = { speed ->
                                     playbackSpeed = speed
