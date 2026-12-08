@@ -20,6 +20,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,7 +41,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackParameters
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.Dispatchers
@@ -166,7 +168,6 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
     return tracks
 }
 
-@OptIn(UnstableApi::class)
 @Composable
 fun SilverPlayerApp() {
 
@@ -1211,7 +1212,7 @@ fun SilverPlayerApp() {
                             ExploreCard(title = "Car Dashboard", subtitle = "Large, distraction-reduced playback controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
                         }
                         item(key = "tools_queue") {
-                            ExploreCard(title = "Play Queue", subtitle = "Manage what plays next", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
+                            ExploreCard(title = "Play Queue", subtitle = "Manage what plays next", icon = Icons.AutoMirrored.Filled.QueueMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
                         }
                         item(key = "tools_history") {
                             ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
@@ -1226,7 +1227,7 @@ fun SilverPlayerApp() {
                             ExploreCard(title = "Smart Lyrics", subtitle = if (savedLyrics.isBlank()) "Add timed lyrics for offline sync" else "Offline timed lyrics saved", icon = Icons.Default.Lyrics, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
                         }
                         item(key = "tools_volume") {
-                            ExploreCard(title = "Auto Volume Leveling", subtitle = if (volumeLevelingEnabled) "Enabled • soft loudness boost" else "Disabled • keep original output", icon = Icons.Default.VolumeUp, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = {
+                            ExploreCard(title = "Auto Volume Leveling", subtitle = if (volumeLevelingEnabled) "Enabled • soft loudness boost" else "Disabled • keep original output", icon = Icons.AutoMirrored.Filled.VolumeUp, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = {
                                 volumeLevelingEnabled = !volumeLevelingEnabled
                                 preferences.edit().putBoolean("volume_leveling_enabled", volumeLevelingEnabled).apply()
                             })
@@ -1321,7 +1322,7 @@ fun SilverPlayerApp() {
                             ) {
                                 if (selectedPlaylistName != null) {
                                     TextButton(onClick = { selectedPlaylistName = null }) {
-                                        Icon(Icons.Default.ArrowBack, contentDescription = null, tint = NeonBlue)
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = NeonBlue)
                                         Text("All playlists", color = NeonBlue)
                                     }
                                 } else {
@@ -1354,7 +1355,7 @@ fun SilverPlayerApp() {
                                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.QueueMusic, contentDescription = null, tint = NeonBlue, modifier = Modifier.size(30.dp))
+                                        Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = NeonBlue, modifier = Modifier.size(30.dp))
                                         Spacer(Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(playlist.name, color = Color.White, fontWeight = FontWeight.Bold)
@@ -1497,7 +1498,7 @@ fun SilverPlayerApp() {
                                     listOf(
                                         Triple("Songs", "Library", Icons.Default.LibraryMusic),
                                         Triple("Favorites", "Favorites", Icons.Default.Favorite),
-                                        Triple("Playlists", "Playlists", Icons.Default.QueueMusic)
+                                        Triple("Playlists", "Playlists", Icons.AutoMirrored.Filled.QueueMusic)
                                     ).forEach { (label, destination, icon) ->
                                         FilterChip(
                                             selected = selectedTab == destination,
