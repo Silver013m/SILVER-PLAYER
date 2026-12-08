@@ -938,6 +938,8 @@ fun SilverPlayerApp() {
                                     "NowPlaying" -> "NOW PLAYING"
                                     "Lyrics" -> "SMART LYRICS"
                                     "Themes" -> "CHOOSE YOUR THEME"
+                                    "Visualizer" -> "DYNAMIC VISUALIZER"
+                                    "Driving" -> "CAR DASHBOARD"
                                     "Driving" -> "DRIVING MODE"
                                     "RoadTrip" -> "SILVER ROAD TRIP"
                                     "AiDJ" -> "SILVER AI DJ"
@@ -1034,6 +1036,12 @@ fun SilverPlayerApp() {
                                     preferences.edit().putString("selected_theme", it).apply()
                                 }
                             )
+                        }
+                    }
+
+                    if (selectedTab == "Visualizer") {
+                        item(key = "dynamic_visualizer_screen") {
+                            VisualizerScreen(playing = playing, accent = activeTheme.accent)
                         }
                     }
 
@@ -1188,11 +1196,20 @@ fun SilverPlayerApp() {
                                 Text("Useful controls for every listening moment.", color = Muted, fontSize = 13.sp)
                             }
                         }
+                        item(key = "tools_quick_access") {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("QUICK ACCESS", color = NeonBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                                ExploreCard(title = "Appearance & Themes", subtitle = "Choose one of four visual styles", icon = Icons.Default.Palette, color = activeTheme.accent, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
+                                ExploreCard(title = "Smart Lyrics", subtitle = "Edit and save timed lyrics offline", icon = Icons.Default.Lyrics, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
+                                ExploreCard(title = "Dynamic Visualizer", subtitle = "Open animated playback visualization", icon = Icons.Default.GraphicEq, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Visualizer" })
+                                ExploreCard(title = "Car Dashboard", subtitle = "Large, simplified driving controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
+                            }
+                        }
                         item(key = "tools_road_trip") {
                             ExploreCard(title = "SILVER ROAD TRIP", subtitle = "Build a playlist for your journey time", icon = Icons.Default.Route, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
                         }
                         item(key = "tools_driving") {
-                            ExploreCard(title = "Driving Mode", subtitle = "Large, distraction-reduced playback controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
+                            ExploreCard(title = "Car Dashboard", subtitle = "Large, distraction-reduced playback controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
                         }
                         item(key = "tools_queue") {
                             ExploreCard(title = "Play Queue", subtitle = "Manage what plays next", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
