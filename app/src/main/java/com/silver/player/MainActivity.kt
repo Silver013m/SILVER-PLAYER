@@ -15,6 +15,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -56,6 +58,7 @@ data class AudioTrack(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContent {
             SilverPlayerApp()
         }
@@ -78,7 +81,9 @@ private fun hasAudioPermission(context: Context): Boolean {
 }
 
 private fun queryAudioTracks(context: Context): List<AudioTrack> {
-    val tracks = mutableListOf<AudioTrack>()
+
+    val tracks = ArrayList<AudioTrack>()
+
     val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
 
     val projection = arrayOf(
@@ -89,6 +94,7 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
     )
 
     val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+
     val sortOrder =
         "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
 
@@ -100,22 +106,32 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
         sortOrder
     )?.use { cursor ->
 
-        val idColumn =
-            cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+        val idColumn = cursor.getColumnIndexOrThrow(
+            MediaStore.Audio.Media._ID
+        )
 
-        val titleColumn =
-            cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+        val titleColumn = cursor.getColumnIndexOrThrow(
+            MediaStore.Audio.Media.TITLE
+        )
 
-        val artistColumn =
-            cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+        val artistColumn = cursor.getColumnIndexOrThrow(
+            MediaStore.Audio.Media.ARTIST
+        )
 
-        val durationColumn =
-            cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+        val durationColumn = cursor.getColumnIndexOrThrow(
+            MediaStore.Audio.Media.DURATION
+        )
 
         while (cursor.moveToNext()) {
+
             val id = cursor.getLong(idColumn)
-            val title = cursor.getString(titleColumn) ?: "Unknown song"
-            val artist = cursor.getString(artistColumn) ?: "Unknown artist"
+
+            val title = cursor.getString(titleColumn)
+                ?: "Unknown song"
+
+            val artist = cursor.getString(artistColumn)
+                ?: "Unknown artist"
+
             val duration = cursor.getLong(durationColumn)
 
             val uri = Uri.withAppendedPath(
@@ -124,7 +140,13 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
             )
 
             tracks.add(
-                AudioTrack(id, title, artist, duration, uri)
+                AudioTrack(
+                    id,
+                    title,
+                    artist,
+                    duration,
+                    uri
+                )
             )
         }
     }
@@ -149,7 +171,10 @@ fun SilverPlayerApp() {
         mutableStateOf<MediaController?>(null)
     }
 
-    var playing by remember { mutableStateOf(false) }
+    var playing by remember {
+        mutableStateOf(false)
+    }
+
     var currentTitle by remember {
         mutableStateOf("No song selected")
     }
@@ -162,8 +187,13 @@ fun SilverPlayerApp() {
         mutableStateOf("")
     }
 
-    var position by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(0L) }
+    var position by remember {
+        mutableLongStateOf(0L)
+    }
+
+    var duration by remember {
+        mutableLongStateOf(0L)
+    }
 
     var audioTracks by remember {
         mutableStateOf<List<AudioTrack>>(emptyList())
@@ -189,33 +219,75 @@ fun SilverPlayerApp() {
     val sessionToken = remember {
         SessionToken(
             context,
-            ComponentName(context, PlaybackService::class.java)
+            ComponentName(
+                context,
+                PlaybackService::class.java
+            )
         )
     }
 
     val controllerFuture = remember(sessionToken) {
-        MediaController.Builder(context, sessionToken)
-            .buildAsync()
+        MediaController.Builder(
+            context,
+            sessionToken
+        ).buildAsync()
     }
 
+    // ساخت فهرست پخش فقط هنگام تغییر کتابخانه
+
+    val mediaItems = remember(audioTracks) {
+
+        audioTracks.map { track ->
+
+            MediaItem.Builder()
+                .setUri(track.uri)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(track.title)
+                        .setArtist(track.artist)
+                        .build()
+                )
+                .build()
+        }
+    }
+
+    // نگهداری شماره هر آهنگ برای جلوگیری از جستجوی تکراری
+
+    val trackIndexes = remember(audioTracks) {
+        audioTracks.mapIndexed { index, track ->
+            track.id to index
+        }.toMap()
+    }
+
+    // اسکن کتابخانه فقط هنگام نیاز
+
     val refreshLibrary: () -> Unit = {
-        scope.launch {
-            loadingLibrary = true
-            errorMessage = ""
+        if (!loadingLibrary) {
 
-            try {
-                audioTracks = withContext(Dispatchers.IO) {
-                    queryAudioTracks(context)
+            scope.launch {
+
+                loadingLibrary = true
+                errorMessage = ""
+
+                try {
+
+                    val result = withContext(Dispatchers.IO) {
+                        queryAudioTracks(context)
+                    }
+
+                    audioTracks = result
+
+                    if (result.isEmpty()) {
+                        errorMessage = "No music files found."
+                    }
+
+                } catch (e: Exception) {
+
+                    errorMessage = "Could not scan music files."
                 }
 
-                if (audioTracks.isEmpty()) {
-                    errorMessage = "No music files found."
-                }
-            } catch (e: Exception) {
-                errorMessage = "Could not scan music files."
+                loadingLibrary = false
             }
-
-            loadingLibrary = false
         }
     }
 
@@ -223,6 +295,7 @@ fun SilverPlayerApp() {
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { granted ->
+
             if (granted) {
                 refreshLibrary()
             } else {
@@ -231,6 +304,7 @@ fun SilverPlayerApp() {
         }
 
     LaunchedEffect(Unit) {
+
         if (hasAudioPermission(context)) {
             refreshLibrary()
         } else {
@@ -238,23 +312,31 @@ fun SilverPlayerApp() {
         }
     }
 
+    // اتصال به سرویس پخش
+
     LaunchedEffect(controllerFuture) {
+
         controllerFuture.addListener(
             {
                 try {
                     controller = controllerFuture.get()
                 } catch (e: Exception) {
-                    errorMessage = "Playback service connection failed."
+                    errorMessage =
+                        "Playback service connection failed."
                 }
             },
             Runnable::run
         )
     }
 
+    // دریافت تغییرات پلیر
+
     DisposableEffect(controller) {
+
         val player = controller
 
         val listener = object : Player.Listener {
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
             }
@@ -283,28 +365,54 @@ fun SilverPlayerApp() {
         }
     }
 
-    LaunchedEffect(controller) {
-        while (true) {
-            controller?.let { player ->
-                duration = if (player.duration > 0) {
-                    player.duration
-                } else {
-                    0L
-                }
+    // به روزرسانی زمان فقط هنگام پخش
 
-                position = player.currentPosition.coerceAtLeast(0L)
-                playing = player.isPlaying
+    LaunchedEffect(controller, playing) {
+
+        val player = controller
+
+        if (player == null) {
+            position = 0L
+            duration = 0L
+            return@LaunchedEffect
+        }
+
+        if (!playing) {
+
+            position = player.currentPosition.coerceAtLeast(0L)
+
+            duration = if (player.duration > 0) {
+                player.duration
+            } else {
+                0L
             }
 
-            delay(500)
+            return@LaunchedEffect
+        }
+
+        while (true) {
+
+            position = player.currentPosition.coerceAtLeast(0L)
+
+            duration = if (player.duration > 0) {
+                player.duration
+            } else {
+                0L
+            }
+
+            delay(1000)
         }
     }
 
+    // علاقه مندی ها
+
     fun toggleFavorite(track: AudioTrack) {
+
         val updated = favoriteIds.toMutableSet()
+
         val key = track.id.toString()
 
-        if (updated.contains(key)) {
+        if (key in updated) {
             updated.remove(key)
         } else {
             updated.add(key)
@@ -313,11 +421,17 @@ fun SilverPlayerApp() {
         favoriteIds = updated
 
         preferences.edit()
-            .putStringSet("favorite_song_ids", updated.toSet())
+            .putStringSet(
+                "favorite_song_ids",
+                updated.toSet()
+            )
             .apply()
     }
 
+    // پخش آهنگ بدون ساخت مجدد فهرست پخش
+
     fun playTrack(index: Int) {
+
         val player = controller
 
         if (player == null) {
@@ -325,23 +439,12 @@ fun SilverPlayerApp() {
             return
         }
 
-        if (audioTracks.isEmpty() || index !in audioTracks.indices) {
+        if (index !in mediaItems.indices) {
             errorMessage = "Music library is empty."
             return
         }
 
         try {
-            val mediaItems = audioTracks.map { track ->
-                MediaItem.Builder()
-                    .setUri(track.uri)
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle(track.title)
-                            .setArtist(track.artist)
-                            .build()
-                    )
-                    .build()
-            }
 
             player.setMediaItems(
                 mediaItems,
@@ -351,267 +454,403 @@ fun SilverPlayerApp() {
 
             player.prepare()
             player.play()
+
             errorMessage = ""
 
         } catch (e: Exception) {
+
             errorMessage = "Could not play this song."
         }
     }
 
-    val filteredTracks = audioTracks.filter { track ->
-        val matchesSearch =
-            track.title.contains(searchQuery, ignoreCase = true) ||
-            track.artist.contains(searchQuery, ignoreCase = true)
+    // فیلتر بهینه کتابخانه
 
-        val matchesTab =
-            selectedTab != "Favorites" ||
-            favoriteIds.contains(track.id.toString())
+    val filteredTracks by remember(
+        audioTracks,
+        searchQuery,
+        selectedTab,
+        favoriteIds
+    ) {
+        derivedStateOf {
 
-        matchesSearch && matchesTab
+            audioTracks.filter { track ->
+
+                val matchesSearch =
+                    track.title.contains(
+                        searchQuery,
+                        ignoreCase = true
+                    ) ||
+                    track.artist.contains(
+                        searchQuery,
+                        ignoreCase = true
+                    )
+
+                val matchesTab =
+                    selectedTab != "Favorites" ||
+                    track.id.toString() in favoriteIds
+
+                matchesSearch && matchesTab
+            }
+        }
     }
 
     MaterialTheme {
+
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = Background
         ) {
+
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
 
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp)
+                        .fillMaxWidth(),
+
+                    contentPadding = PaddingValues(
+                        horizontal = 20.dp,
+                        vertical = 20.dp
+                    ),
+
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
 
-                    Spacer(Modifier.height(24.dp))
+                    // سربرگ
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    item(key = "header") {
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement =
+                                Arrangement.SpaceBetween,
+                            verticalAlignment =
+                                Alignment.CenterVertically
+                        ) {
+
+                            Column {
+
+                                Text(
+                                    "SILVER",
+                                    color = Color.White,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 3.sp
+                                )
+
+                                Text(
+                                    "PLAYER",
+                                    color = NeonBlue,
+                                    fontSize = 12.sp,
+                                    letterSpacing = 6.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    if (hasAudioPermission(context)) {
+                                        refreshLibrary()
+                                    } else {
+                                        permissionLauncher.launch(
+                                            audioPermission()
+                                        )
+                                    }
+                                }
+                            ) {
+
+                                Icon(
+                                    Icons.Default.Refresh,
+                                    contentDescription = "Refresh",
+                                    tint = NeonPurple
+                                )
+                            }
+                        }
+                    }
+
+                    // عنوان صفحه
+
+                    item(key = "page_title") {
+
                         Column {
-                            Text(
-                                "SILVER",
-                                color = Color.White,
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 3.sp
-                            )
 
                             Text(
-                                "PLAYER",
-                                color = NeonBlue,
-                                fontSize = 12.sp,
-                                letterSpacing = 6.sp,
+                                when (selectedTab) {
+                                    "Library" -> "MY LIBRARY"
+                                    "Favorites" -> "FAVORITES"
+                                    "Search" -> "SEARCH MUSIC"
+                                    "Radio" -> "INTERNET RADIO"
+                                    else -> "Feel the music."
+                                },
+                                color = Color.White,
+                                fontSize = 25.sp,
                                 fontWeight = FontWeight.Bold
                             )
-                        }
 
-                        IconButton(
-                            onClick = { refreshLibrary() }
-                        ) {
-                            Icon(
-                                Icons.Default.Refresh,
-                                contentDescription = "Refresh",
-                                tint = NeonPurple
+                            Text(
+                                when (selectedTab) {
+                                    "Library" ->
+                                        "${audioTracks.size} songs found"
+
+                                    "Favorites" ->
+                                        "${filteredTracks.size} favorite songs"
+
+                                    "Radio" ->
+                                        "Worldwide stations"
+
+                                    else ->
+                                        "Your world. Your sound."
+                                },
+                                color = Muted,
+                                fontSize = 13.sp
                             )
                         }
                     }
 
-                    Spacer(Modifier.height(28.dp))
-
-                    Text(
-                        when (selectedTab) {
-                            "Library" -> "MY LIBRARY"
-                            "Favorites" -> "FAVORITES"
-                            "Search" -> "SEARCH MUSIC"
-                            "Radio" -> "INTERNET RADIO"
-                            else -> "Feel the music."
-                        },
-                        color = Color.White,
-                        fontSize = 25.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        when (selectedTab) {
-                            "Library" -> "${audioTracks.size} songs found"
-                            "Favorites" -> "${filteredTracks.size} favorite songs"
-                            "Radio" -> "Worldwide stations"
-                            else -> "Your world. Your sound."
-                        },
-                        color = Muted,
-                        fontSize = 13.sp
-                    )
-
-                    Spacer(Modifier.height(20.dp))
+                    // صفحه اصلی
 
                     if (selectedTab == "Home") {
 
-                        ExploreCard(
-                            title = "My Music Library",
-                            subtitle = "Browse all songs on your phone",
-                            icon = Icons.Default.LibraryMusic,
-                            color = NeonPurple,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                selectedTab = "Library"
-                                searchQuery = ""
-                                if (hasAudioPermission(context)) {
-                                    refreshLibrary()
-                                } else {
-                                    permissionLauncher.launch(audioPermission())
-                                }
-                            }
-                        )
+                        item(key = "home_library") {
 
-                        Spacer(Modifier.height(14.dp))
+                            ExploreCard(
+                                title = "My Music Library",
+                                subtitle = "Browse all songs on your phone",
+                                icon = Icons.Default.LibraryMusic,
+                                color = NeonPurple,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    selectedTab = "Library"
+                                    searchQuery = ""
 
-                        ExploreCard(
-                            title = "Favorites",
-                            subtitle = "Your favorite songs",
-                            icon = Icons.Default.Favorite,
-                            color = NeonPurple,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                selectedTab = "Favorites"
-                                searchQuery = ""
-                            }
-                        )
-
-                        Spacer(Modifier.height(14.dp))
-
-                        ExploreCard(
-                            title = "Online Music",
-                            subtitle = "Discover music online",
-                            icon = Icons.Default.Cloud,
-                            color = NeonBlue,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                selectedTab = "Online"
-                            }
-                        )
-
-                        Spacer(Modifier.height(14.dp))
-
-                        ExploreCard(
-                            title = "Internet Radio",
-                            subtitle = "Listen to stations worldwide",
-                            icon = Icons.Default.Radio,
-                            color = Color(0xFF00E6B8),
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                selectedTab = "Radio"
-                            }
-                        )
-
-                        Spacer(Modifier.height(25.dp))
-
-                        Text(
-                            "YOUR COLLECTION",
-                            color = NeonBlue,
-                            fontSize = 12.sp,
-                            letterSpacing = 2.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Text(
-                            "${audioTracks.size} songs in your library",
-                            color = Muted,
-                            fontSize = 13.sp
-                        )
-
-                    } else if (selectedTab == "Radio" ||
-                        selectedTab == "Online") {
-
-                        ExploreCard(
-                            title = if (selectedTab == "Radio")
-                                "Internet Radio"
-                            else
-                                "Online Music",
-                            subtitle = "Online playback will be added in the next stage.",
-                            icon = if (selectedTab == "Radio")
-                                Icons.Default.Radio
-                            else
-                                Icons.Default.Cloud,
-                            color = NeonBlue,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                    } else {
-
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = {
-                                Text(
-                                    "Search songs or artists...",
-                                    color = Muted
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.Search,
-                                    contentDescription = null,
-                                    tint = NeonBlue
-                                )
-                            },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { searchQuery = "" }
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Close,
-                                            contentDescription = "Clear",
-                                            tint = Muted
-                                        )
+                                    if (audioTracks.isEmpty()) {
+                                        if (hasAudioPermission(context)) {
+                                            refreshLibrary()
+                                        } else {
+                                            permissionLauncher.launch(
+                                                audioPermission()
+                                            )
+                                        }
                                     }
                                 }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(18.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = NeonPurple,
-                                unfocusedBorderColor = Color(0xFF30283E),
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                cursorColor = NeonBlue
                             )
-                        )
+                        }
 
-                        Spacer(Modifier.height(18.dp))
+                        item(key = "home_favorites") {
+
+                            ExploreCard(
+                                title = "Favorites",
+                                subtitle = "Your favorite songs",
+                                icon = Icons.Default.Favorite,
+                                color = NeonPurple,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    selectedTab = "Favorites"
+                                    searchQuery = ""
+                                }
+                            )
+                        }
+
+                        item(key = "home_online") {
+
+                            ExploreCard(
+                                title = "Online Music",
+                                subtitle = "Discover music online",
+                                icon = Icons.Default.Cloud,
+                                color = NeonBlue,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    selectedTab = "Online"
+                                }
+                            )
+                        }
+
+                        item(key = "home_radio") {
+
+                            ExploreCard(
+                                title = "Internet Radio",
+                                subtitle = "Listen to stations worldwide",
+                                icon = Icons.Default.Radio,
+                                color = Color(0xFF00E6B8),
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    selectedTab = "Radio"
+                                }
+                            )
+                        }
+
+                        item(key = "home_collection") {
+
+                            Column {
+
+                                Text(
+                                    "YOUR COLLECTION",
+                                    color = NeonBlue,
+                                    fontSize = 12.sp,
+                                    letterSpacing = 2.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Spacer(Modifier.height(8.dp))
+
+                                Text(
+                                    "${audioTracks.size} songs in your library",
+                                    color = Muted,
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
+
+                    // رادیو و آنلاین
+
+                    else if (
+                        selectedTab == "Radio" ||
+                        selectedTab == "Online"
+                    ) {
+
+                        item(key = "online_card") {
+
+                            ExploreCard(
+                                title = if (selectedTab == "Radio")
+                                    "Internet Radio"
+                                else
+                                    "Online Music",
+
+                                subtitle =
+                                    "Online playback will be added in the next stage.",
+
+                                icon = if (selectedTab == "Radio")
+                                    Icons.Default.Radio
+                                else
+                                    Icons.Default.Cloud,
+
+                                color = NeonBlue,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+
+                    // کتابخانه، علاقه مندی و جستجو
+
+                    else {
+
+                        item(key = "search_field") {
+
+                            OutlinedTextField(
+                                value = searchQuery,
+
+                                onValueChange = {
+                                    searchQuery = it
+                                },
+
+                                modifier = Modifier.fillMaxWidth(),
+
+                                placeholder = {
+                                    Text(
+                                        "Search songs or artists...",
+                                        color = Muted
+                                    )
+                                },
+
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Search,
+                                        contentDescription = null,
+                                        tint = NeonBlue
+                                    )
+                                },
+
+                                trailingIcon = {
+
+                                    if (searchQuery.isNotEmpty()) {
+
+                                        IconButton(
+                                            onClick = {
+                                                searchQuery = ""
+                                            }
+                                        ) {
+
+                                            Icon(
+                                                Icons.Default.Close,
+                                                contentDescription = "Clear",
+                                                tint = Muted
+                                            )
+                                        }
+                                    }
+                                },
+
+                                singleLine = true,
+
+                                shape = RoundedCornerShape(18.dp),
+
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = NeonPurple,
+                                    unfocusedBorderColor =
+                                        Color(0xFF30283E),
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    cursorColor = NeonBlue
+                                )
+                            )
+                        }
 
                         if (loadingLibrary) {
-                            CircularProgressIndicator(color = NeonBlue)
+
+                            item(key = "loading") {
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(30.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+
+                                    CircularProgressIndicator(
+                                        color = NeonBlue
+                                    )
+                                }
+                            }
+
                         } else if (filteredTracks.isEmpty()) {
-                            Text(
-                                if (selectedTab == "Favorites")
-                                    "No favorite songs yet."
-                                else
-                                    "No matching songs found.",
-                                color = Muted,
-                                fontSize = 13.sp
-                            )
+
+                            item(key = "empty") {
+
+                                Text(
+                                    if (selectedTab == "Favorites")
+                                        "No favorite songs yet."
+                                    else
+                                        "No matching songs found.",
+
+                                    color = Muted,
+                                    fontSize = 13.sp
+                                )
+                            }
+
                         } else {
-                            filteredTracks.forEach { track ->
-                                val originalIndex = audioTracks.indexOf(track)
+
+                            // فقط آهنگ های قابل مشاهده ساخته می شوند
+
+                            items(
+                                items = filteredTracks,
+                                key = { track -> track.id }
+                            ) { track ->
+
+                                val originalIndex =
+                                    trackIndexes[track.id] ?: -1
 
                                 AudioTrackRow(
                                     track = track,
-                                    isFavorite = favoriteIds.contains(
-                                        track.id.toString()
-                                    ),
+
+                                    isFavorite =
+                                        track.id.toString() in favoriteIds,
+
                                     onClick = {
                                         playTrack(originalIndex)
                                     },
+
                                     onFavoriteClick = {
                                         toggleFavorite(track)
                                     }
@@ -620,70 +859,126 @@ fun SilverPlayerApp() {
                         }
                     }
 
+                    // پیام خطا
+
                     if (errorMessage.isNotEmpty()) {
-                        Spacer(Modifier.height(15.dp))
-                        Text(
-                            errorMessage,
-                            color = Color(0xFFFF6B80),
-                            fontSize = 12.sp
-                        )
+
+                        item(key = "error") {
+
+                            Text(
+                                errorMessage,
+                                color = Color(0xFFFF6B80),
+                                fontSize = 12.sp
+                            )
+                        }
                     }
 
-                    Spacer(Modifier.height(25.dp))
+                    item(key = "bottom_space") {
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
+
+                // مینی پلیر
 
                 MiniPlayer(
                     title = currentTitle,
                     playing = playing,
                     position = position,
                     duration = duration,
+
                     onPlay = {
                         controller?.let {
-                            if (it.isPlaying) it.pause() else it.play()
+                            if (it.isPlaying) {
+                                it.pause()
+                            } else {
+                                it.play()
+                            }
                         }
                     },
+
                     onNext = {
                         controller?.seekToNextMediaItem()
                     },
+
                     onPrevious = {
                         controller?.seekToPreviousMediaItem()
                     },
+
                     onSeek = {
                         controller?.seekTo(it)
                     }
                 )
 
+                // نوار ناوبری
+
                 NavigationBar(
                     containerColor = Color(0xFF10101D),
                     contentColor = Color.White
                 ) {
+
                     val tabs = listOf(
-                        Triple("Home", Icons.Default.Home, "Home"),
-                        Triple("Search", Icons.Default.Search, "Search"),
-                        Triple("Library", Icons.Default.LibraryMusic, "Library"),
-                        Triple("Favorites", Icons.Default.Favorite, "Favorites")
+                        Triple(
+                            "Home",
+                            Icons.Default.Home,
+                            "Home"
+                        ),
+                        Triple(
+                            "Search",
+                            Icons.Default.Search,
+                            "Search"
+                        ),
+                        Triple(
+                            "Library",
+                            Icons.Default.LibraryMusic,
+                            "Library"
+                        ),
+                        Triple(
+                            "Favorites",
+                            Icons.Default.Favorite,
+                            "Favorites"
+                        )
                     )
 
                     tabs.forEach { (label, icon, key) ->
+
                         NavigationBarItem(
+
                             selected = selectedTab == key,
+
                             onClick = {
+
                                 selectedTab = key
                                 searchQuery = ""
 
-                                if (key == "Library" &&
-                                    !hasAudioPermission(context)) {
-                                    permissionLauncher.launch(audioPermission())
-                                } else if (key == "Library") {
-                                    refreshLibrary()
+                                if (
+                                    key == "Library" &&
+                                    audioTracks.isEmpty()
+                                ) {
+
+                                    if (hasAudioPermission(context)) {
+                                        refreshLibrary()
+                                    } else {
+                                        permissionLauncher.launch(
+                                            audioPermission()
+                                        )
+                                    }
                                 }
                             },
+
                             icon = {
-                                Icon(icon, contentDescription = label)
+                                Icon(
+                                    icon,
+                                    contentDescription = label
+                                )
                             },
+
                             label = {
-                                Text(label, fontSize = 10.sp)
+                                Text(
+                                    label,
+                                    fontSize = 10.sp
+                                )
                             },
+
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = NeonBlue,
                                 selectedTextColor = NeonBlue,
@@ -706,33 +1001,44 @@ fun AudioTrackRow(
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit
 ) {
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp)
-            .clickable { onClick() },
+            .padding(vertical = 3.dp)
+            .clickable {
+                onClick()
+            },
+
         shape = RoundedCornerShape(15.dp),
+
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFF171522)
         ),
+
         border = BorderStroke(
             1.dp,
             NeonPurple.copy(alpha = 0.2f)
         )
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(13.dp),
+
             verticalAlignment = Alignment.CenterVertically
         ) {
+
             Box(
                 modifier = Modifier
                     .size(45.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFF29203D)),
+
                 contentAlignment = Alignment.Center
             ) {
+
                 Icon(
                     Icons.Default.MusicNote,
                     contentDescription = null,
@@ -745,6 +1051,7 @@ fun AudioTrackRow(
             Column(
                 modifier = Modifier.weight(1f)
             ) {
+
                 Text(
                     track.title,
                     color = Color.White,
@@ -761,12 +1068,22 @@ fun AudioTrackRow(
                 )
             }
 
-            IconButton(onClick = onFavoriteClick) {
+            IconButton(
+                onClick = onFavoriteClick
+            ) {
+
                 Icon(
-                    if (isFavorite) Icons.Default.Favorite
-                    else Icons.Default.FavoriteBorder,
+                    if (isFavorite)
+                        Icons.Default.Favorite
+                    else
+                        Icons.Default.FavoriteBorder,
+
                     contentDescription = "Favorite",
-                    tint = if (isFavorite) Color(0xFFFF4F83) else Muted
+
+                    tint = if (isFavorite)
+                        Color(0xFFFF4F83)
+                    else
+                        Muted
                 )
             }
 
@@ -789,25 +1106,34 @@ fun ExploreCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {}
 ) {
+
     Card(
         modifier = modifier
             .height(105.dp)
-            .clickable { onClick() },
+            .clickable {
+                onClick()
+            },
+
         shape = RoundedCornerShape(20.dp),
+
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFF171522)
         ),
+
         border = BorderStroke(
             1.dp,
             color.copy(alpha = 0.35f)
         )
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp),
+
             verticalAlignment = Alignment.CenterVertically
         ) {
+
             Icon(
                 icon,
                 contentDescription = null,
@@ -818,6 +1144,7 @@ fun ExploreCard(
             Spacer(Modifier.width(16.dp))
 
             Column {
+
                 Text(
                     title,
                     color = Color.White,
@@ -846,10 +1173,18 @@ fun MiniPlayer(
     onPrevious: () -> Unit,
     onSeek: (Long) -> Unit
 ) {
-    var dragging by remember { mutableStateOf(false) }
-    var draggingPosition by remember { mutableFloatStateOf(0f) }
 
-    val maxDuration = duration.coerceAtLeast(1L).toFloat()
+    var dragging by remember {
+        mutableStateOf(false)
+    }
+
+    var draggingPosition by remember {
+        mutableFloatStateOf(0f)
+    }
+
+    val maxDuration = duration
+        .coerceAtLeast(1L)
+        .toFloat()
 
     val sliderPosition = if (dragging) {
         draggingPosition
@@ -860,7 +1195,10 @@ fun MiniPlayer(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(
+                horizontal = 12.dp,
+                vertical = 8.dp
+            )
             .clip(RoundedCornerShape(18.dp))
             .background(
                 Brush.horizontalGradient(
@@ -875,9 +1213,16 @@ fun MiniPlayer(
                 NeonPurple.copy(alpha = 0.4f),
                 RoundedCornerShape(18.dp)
             )
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(
+                horizontal = 12.dp,
+                vertical = 10.dp
+            )
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
             Icon(
                 Icons.Default.MusicNote,
                 contentDescription = null,
@@ -887,7 +1232,10 @@ fun MiniPlayer(
                     .size(27.dp)
             )
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+
                 Text(
                     title,
                     color = Color.White,
@@ -897,13 +1245,18 @@ fun MiniPlayer(
                 )
 
                 Text(
-                    if (playing) "Now playing" else "Ready to play",
+                    if (playing)
+                        "Now playing"
+                    else
+                        "Ready to play",
+
                     color = Muted,
                     fontSize = 10.sp
                 )
             }
 
             IconButton(onClick = onPrevious) {
+
                 Icon(
                     Icons.Default.SkipPrevious,
                     contentDescription = "Previous",
@@ -912,16 +1265,22 @@ fun MiniPlayer(
             }
 
             IconButton(onClick = onPlay) {
+
                 Icon(
-                    if (playing) Icons.Default.Pause
-                    else Icons.Default.PlayArrow,
+                    if (playing)
+                        Icons.Default.Pause
+                    else
+                        Icons.Default.PlayArrow,
+
                     contentDescription = "Play or Pause",
+
                     tint = NeonBlue,
                     modifier = Modifier.size(30.dp)
                 )
             }
 
             IconButton(onClick = onNext) {
+
                 Icon(
                     Icons.Default.SkipNext,
                     contentDescription = "Next",
@@ -932,21 +1291,32 @@ fun MiniPlayer(
 
         Slider(
             value = sliderPosition,
+
             onValueChange = { value ->
+
                 dragging = true
                 draggingPosition = value
-                onSeek(value.toLong())
             },
+
             onValueChangeFinished = {
+
+                if (dragging) {
+                    onSeek(draggingPosition.toLong())
+                }
+
                 dragging = false
             },
+
             valueRange = 0f..maxDuration,
+
             enabled = duration > 0,
+
             colors = SliderDefaults.colors(
                 thumbColor = NeonBlue,
                 activeTrackColor = NeonPurple,
                 inactiveTrackColor = Color(0xFF494052)
             ),
+
             modifier = Modifier
                 .fillMaxWidth()
                 .height(25.dp)
@@ -956,6 +1326,7 @@ fun MiniPlayer(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+
             Text(
                 formatDuration(position),
                 color = NeonBlue,
@@ -969,4 +1340,14 @@ fun MiniPlayer(
             )
         }
     }
+}
+
+private fun formatDuration(milliseconds: Long): String {
+
+    val totalSeconds = milliseconds.coerceAtLeast(0L) / 1000
+
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+
+    return "%02d:%02d".format(minutes, seconds)
 }
