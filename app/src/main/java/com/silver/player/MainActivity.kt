@@ -188,6 +188,7 @@ fun SilverPlayerApp() {
     var bassBoostEnabled by remember { mutableStateOf(preferences.getBoolean("bass_boost_enabled", false)) }
     var bassBoostStrength by remember { mutableIntStateOf(preferences.getInt("bass_boost_strength", 350)) }
     var equalizerBands by remember { mutableStateOf(List(5) { preferences.getInt("eq_band_$it", 0) }) }
+    var savedLyrics by remember { mutableStateOf(preferences.getString("saved_lrc_lyrics", "") ?: "") }
 
     var playing by remember {
         mutableStateOf(false)
@@ -910,6 +911,7 @@ fun SilverPlayerApp() {
                                     "Radio" -> "INTERNET RADIO"
                                     "NowPlaying" -> "NOW PLAYING"
                                     "SoundLab" -> "SILVER SOUND LAB"
+                                    "Lyrics" -> "SMART LYRICS"
                                     "Driving" -> "DRIVING MODE"
                                     "RoadTrip" -> "SILVER ROAD TRIP"
                                     "AiDJ" -> "SILVER AI DJ"
@@ -992,6 +994,19 @@ fun SilverPlayerApp() {
                                             selectedTab = "NowPlaying"
                                         }
                                     }
+                                }
+                            )
+                        }
+                    }
+
+                    if (selectedTab == "Lyrics") {
+                        item(key = "smart_lyrics_screen") {
+                            SmartLyricsScreen(
+                                currentPositionMs = position,
+                                savedLyrics = savedLyrics,
+                                onSaveLyrics = {
+                                    savedLyrics = it
+                                    preferences.edit().putString("saved_lrc_lyrics", it).apply()
                                 }
                             )
                         }
@@ -1187,6 +1202,9 @@ fun SilverPlayerApp() {
                         }
                         item(key = "tools_for_you") {
                             ExploreCard(title = "Made for You", subtitle = "Recommendations based on your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
+                        }
+                        item(key = "tools_lyrics") {
+                            ExploreCard(title = "Smart Lyrics", subtitle = if (savedLyrics.isBlank()) "Add timed lyrics for offline sync" else "Offline timed lyrics saved", icon = Icons.Default.Lyrics, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
                         }
                         item(key = "tools_sound_lab") {
                             ExploreCard(title = "SILVER SOUND LAB", subtitle = "Equalizer, bass boost and saved sound controls", icon = Icons.Default.GraphicEq, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "SoundLab" })
