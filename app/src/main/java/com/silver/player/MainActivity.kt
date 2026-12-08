@@ -184,6 +184,10 @@ fun SilverPlayerApp() {
     }
 
     var volumeLevelingEnabled by remember { mutableStateOf(preferences.getBoolean("volume_leveling_enabled", false)) }
+    var equalizerEnabled by remember { mutableStateOf(preferences.getBoolean("equalizer_enabled", false)) }
+    var bassBoostEnabled by remember { mutableStateOf(preferences.getBoolean("bass_boost_enabled", false)) }
+    var bassBoostStrength by remember { mutableIntStateOf(preferences.getInt("bass_boost_strength", 350)) }
+    var equalizerBands by remember { mutableStateOf(List(5) { preferences.getInt("eq_band_$it", 0) }) }
 
     var playing by remember {
         mutableStateOf(false)
@@ -905,6 +909,7 @@ fun SilverPlayerApp() {
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
                                     "NowPlaying" -> "NOW PLAYING"
+                                    "SoundLab" -> "SILVER SOUND LAB"
                                     "Driving" -> "DRIVING MODE"
                                     "RoadTrip" -> "SILVER ROAD TRIP"
                                     "AiDJ" -> "SILVER AI DJ"
@@ -987,6 +992,44 @@ fun SilverPlayerApp() {
                                             selectedTab = "NowPlaying"
                                         }
                                     }
+                                }
+                            )
+                        }
+                    }
+
+                    if (selectedTab == "SoundLab") {
+                        item(key = "sound_lab_screen") {
+                            SoundLabScreen(
+                                equalizerEnabled = equalizerEnabled,
+                                bands = equalizerBands,
+                                bassBoostEnabled = bassBoostEnabled,
+                                bassBoostStrength = bassBoostStrength,
+                                onEqualizerEnabledChange = {
+                                    equalizerEnabled = it
+                                    preferences.edit().putBoolean("equalizer_enabled", it).apply()
+                                },
+                                onBandChange = { index, value ->
+                                    equalizerBands = equalizerBands.toMutableList().also { it[index] = value }
+                                    preferences.edit().putInt("eq_band_$index", value).apply()
+                                },
+                                onBassBoostEnabledChange = {
+                                    bassBoostEnabled = it
+                                    preferences.edit().putBoolean("bass_boost_enabled", it).apply()
+                                },
+                                onBassBoostStrengthChange = {
+                                    bassBoostStrength = it
+                                    preferences.edit().putInt("bass_boost_strength", it).apply()
+                                },
+                                onReset = {
+                                    equalizerBands = List(5) { 0 }
+                                    bassBoostStrength = 350
+                                    preferences.edit().putBoolean("equalizer_enabled", false)
+                                        .putBoolean("bass_boost_enabled", false)
+                                        .putInt("bass_boost_strength", 350)
+                                        .apply()
+                                    repeat(5) { preferences.edit().putInt("eq_band_$it", 0).apply() }
+                                    equalizerEnabled = false
+                                    bassBoostEnabled = false
                                 }
                             )
                         }
@@ -1144,6 +1187,9 @@ fun SilverPlayerApp() {
                         }
                         item(key = "tools_for_you") {
                             ExploreCard(title = "Made for You", subtitle = "Recommendations based on your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
+                        }
+                        item(key = "tools_sound_lab") {
+                            ExploreCard(title = "SILVER SOUND LAB", subtitle = "Equalizer, bass boost and saved sound controls", icon = Icons.Default.GraphicEq, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "SoundLab" })
                         }
                         item(key = "tools_volume") {
                             ExploreCard(title = "Auto Volume Leveling", subtitle = if (volumeLevelingEnabled) "Enabled • soft loudness boost" else "Disabled • keep original output", icon = Icons.Default.VolumeUp, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = {
