@@ -33,42 +33,53 @@ private val RoadMuted = Color(0xFF9995AA)
 private data class RoadRoute(val distanceKm: Double, val durationMinutes: Int)
 
 private fun requestRoadRoute(origin: String, destination: String): RoadRoute {
-    fun geocode(place: String): Pair<Double, Double> {
-        val encoded = URLEncoder.encode(place, "UTF-8")
-        val connection = (URL("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=$encoded").openConnection() as HttpURLConnection)
-        connection.connectTimeout = 12000
-        connection.readTimeout = 15000
-        connection.setRequestProperty("User-Agent", "SILVER-PLAYER/1.0 (Android music player)")
+    fun getJson(url: String): String {
+        val connection = (URL(url).openConnection() as HttpURLConnection)
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 15000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("User-Agent", "SILVER-PLAYER Android app")
+        connection.setRequestProperty("Accept", "application/json")
         try {
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            val result = org.json.JSONArray(body)
-            if (result.length() == 0) throw IllegalStateException("Place not found: $place")
-            val first = result.getJSONObject(0)
-            return first.getString("lon").toDouble() to first.getString("lat").toDouble()
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                throw IllegalStateException("Server returned HTTP $code")
+            }
+            if (body.isBlank()) throw IllegalStateException("Empty response from route service")
+            return body
         } finally {
             connection.disconnect()
         }
     }
 
+    fun geocode(place: String): Pair<Double, Double> {
+        val encoded = URLEncoder.encode(place, "UTF-8")
+        val body = getJson("https://photon.komoot.io/api/?q=$encoded&limit=1")
+        val features = JSONObject(body).optJSONArray("features")
+            ?: throw IllegalStateException("Location search returned no results")
+        if (features.length() == 0) throw IllegalStateException("Place not found: $place")
+        val coordinates = features.getJSONObject(0)
+            .getJSONObject("geometry")
+            .getJSONArray("coordinates")
+        return coordinates.getDouble(0) to coordinates.getDouble(1)
+    }
+
     val start = geocode(origin)
     val end = geocode(destination)
     val routeUrl = "https://router.project-osrm.org/route/v1/driving/${start.first},${start.second};${end.first},${end.second}?overview=false"
-    val connection = URL(routeUrl).openConnection() as HttpURLConnection
-    connection.connectTimeout = 12000
-    connection.readTimeout = 20000
-    try {
-        val body = connection.inputStream.bufferedReader().use { it.readText() }
-        val root = JSONObject(body)
-        val routes = root.optJSONArray("routes") ?: throw IllegalStateException("No route found")
-        if (routes.length() == 0) throw IllegalStateException("No route found")
-        val route = routes.getJSONObject(0)
-        return RoadRoute(
-            distanceKm = route.getDouble("distance") / 1000.0,
-            durationMinutes = (route.getDouble("duration") / 60.0).toInt().coerceAtLeast(1)
-        )
-    } finally {
-        connection.disconnect()
+    val root = JSONObject(getJson(routeUrl))
+    if (root.optString("code") != "Ok") {
+        throw IllegalStateException(root.optString("message").ifBlank { "No driving route found between these places" })
     }
+    val routes = root.optJSONArray("routes") ?: throw IllegalStateException("No driving route found")
+    if (routes.length() == 0) throw IllegalStateException("No driving route found")
+    val route = routes.getJSONObject(0)
+    return RoadRoute(
+        distanceKm = route.getDouble("distance") / 1000.0,
+        durationMinutes = (route.getDouble("duration") / 60.0).toInt().coerceAtLeast(1)
+    )
 }
 
 @Composable
@@ -186,7 +197,7 @@ fun RoadTripScreen(
                                         route = result
                                         estimatedMinutes = result.durationMinutes
                                     } catch (e: Exception) {
-                                        error = "Could not calculate the route. Check the place names and internet connection."
+                                        error = "Route error: ${e.message ?: "Check the place names and internet connection."}"
                                         estimatedMinutes = 0
                                     } finally {
                                         loading = false
