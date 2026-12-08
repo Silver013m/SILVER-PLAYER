@@ -684,9 +684,25 @@ fun SilverPlayerApp() {
         val source = if (mood == "surprise") audioTracks else if (moodMatches.size >= 3) moodMatches else audioTracks
         val recentSet = recentlyPlayedIds.take(8).toSet()
         val freshSource = source.filterNot { it.id in recentSet }.ifEmpty { source }
-        val favoriteSource = freshSource.filter { it.id.toString() in favoriteIds }
-        val prioritized = if (favoriteSource.isNotEmpty()) favoriteSource.shuffled() + freshSource.filterNot { it.id.toString() in favoriteIds }.shuffled() else freshSource.shuffled()
-        val chosen = prioritized.distinctBy { it.id }.take(25)
+        // Rank locally: mood matches, favorites and listening taste get a boost,
+        // while a small random factor keeps repeated mixes from feeling identical.
+        val prioritized = freshSource.sortedByDescending { track ->
+            val favoriteScore = if (track.id.toString() in favoriteIds) 40 else 0
+            val listeningScore = ((playCounts[track.id] ?: 0).coerceAtMost(20)) * 2
+            val varietyScore = kotlin.random.Random.nextInt(0, 16)
+            favoriteScore + listeningScore + varietyScore
+        }
+        // Avoid adjacent tracks by the same artist where the library allows it.
+        val chosen = mutableListOf<AudioTrack>()
+        prioritized.forEach { track ->
+            if (chosen.size < 25 && (chosen.lastOrNull()?.artist?.equals(track.artist, ignoreCase = true) != true)) {
+                chosen.add(track)
+            }
+        }
+        if (chosen.size < 25) {
+            prioritized.filterNot { candidate -> chosen.any { it.id == candidate.id } }
+                .take(25 - chosen.size).forEach { chosen.add(it) }
+        }
 
         val items = chosen.mapNotNull { track -> trackIndexes[track.id]?.let { mediaItems.getOrNull(it) } }
         if (items.isEmpty()) {
