@@ -41,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.text.style.TextOverflow
 
 private val Background = Color(0xFF080812)
 private val NeonPurple = Color(0xFFB44CFF)
@@ -211,6 +212,14 @@ fun SilverPlayerApp() {
     var searchQuery by remember {
         mutableStateOf("")
     }
+
+    var onlineQuery by remember { mutableStateOf("") }
+    var onlineTracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
+    var radioStations by remember { mutableStateOf<List<RadioStation>>(emptyList()) }
+    var loadingOnline by remember { mutableStateOf(false) }
+    var loadingRadio by remember { mutableStateOf(false) }
+    var onlineError by remember { mutableStateOf("") }
+    var radioError by remember { mutableStateOf("") }
 
     var loadingLibrary by remember {
         mutableStateOf(false)
@@ -463,6 +472,79 @@ fun SilverPlayerApp() {
         }
     }
 
+    val searchOnline: () -> Unit = {
+        val query = onlineQuery.trim()
+        if (query.isNotEmpty() && !loadingOnline) {
+            scope.launch {
+                loadingOnline = true
+                onlineError = ""
+                try {
+                    onlineTracks = withContext(Dispatchers.IO) {
+                        searchOnlineTracks(query)
+                    }
+                    if (onlineTracks.isEmpty()) {
+                        onlineError = "No preview tracks found. Try another search."
+                    }
+                } catch (e: Exception) {
+                    onlineError = "Online search failed. Check your internet connection."
+                } finally {
+                    loadingOnline = false
+                }
+            }
+        }
+    }
+
+    val loadRadio: () -> Unit = {
+        if (!loadingRadio && radioStations.isEmpty()) {
+            scope.launch {
+                loadingRadio = true
+                radioError = ""
+                try {
+                    radioStations = withContext(Dispatchers.IO) {
+                        loadPopularRadioStations()
+                    }
+                    if (radioStations.isEmpty()) {
+                        radioError = "No stations were returned. Try again later."
+                    }
+                } catch (e: Exception) {
+                    radioError = "Could not load radio stations. Check your internet connection."
+                } finally {
+                    loadingRadio = false
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == "Radio") loadRadio()
+    }
+
+    fun playOnlineStream(title: String, artist: String, streamUrl: String) {
+        val player = controller
+        if (player == null) {
+            errorMessage = "Player is still connecting."
+            return
+        }
+        try {
+            val item = MediaItem.Builder()
+                .setUri(streamUrl)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(title)
+                        .setArtist(artist)
+                        .build()
+                )
+                .build()
+            player.setMediaItem(item)
+            player.prepare()
+            player.play()
+            currentTitle = title
+            errorMessage = ""
+        } catch (e: Exception) {
+            errorMessage = "Could not start online playback."
+        }
+    }
+
     // فیلتر بهینه کتابخانه
 
     val filteredTracks by remember(
@@ -704,32 +786,96 @@ fun SilverPlayerApp() {
                         }
                     }
 
-                    // رادیو و آنلاین
+                    // جستجوی آنلاین موسیقی و رادیوی اینترنتی
 
-                    else if (
-                        selectedTab == "Radio" ||
-                        selectedTab == "Online"
-                    ) {
+                    else if (selectedTab == "Online") {
 
-                        item(key = "online_card") {
+                        item(key = "online_search_box") {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedTextField(
+                                    value = onlineQuery,
+                                    onValueChange = { onlineQuery = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text("Search song or artist...", color = Muted) },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Search, contentDescription = null, tint = NeonBlue)
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = NeonPurple,
+                                        unfocusedBorderColor = Color(0xFF30283E),
+                                        focusedTextColor = Color.White,
+                                        unfocusedTextColor = Color.White,
+                                        cursorColor = NeonBlue
+                                    )
+                                )
+                                Button(
+                                    onClick = searchOnline,
+                                    enabled = onlineQuery.isNotBlank() && !loadingOnline,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                ) {
+                                    if (loadingOnline) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            color = Color.White,
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                    }
+                                    Text("Search online previews")
+                                }
+                                Text(
+                                    "Search uses iTunes preview clips. Track availability depends on your region.",
+                                    color = Muted,
+                                    fontSize = 11.sp
+                                )
+                                if (onlineError.isNotEmpty()) {
+                                    Text(onlineError, color = Color(0xFFFF6B80), fontSize = 12.sp)
+                                }
+                            }
+                        }
 
-                            ExploreCard(
-                                title = if (selectedTab == "Radio")
-                                    "Internet Radio"
-                                else
-                                    "Online Music",
+                        items(onlineTracks, key = { it.id }) { track ->
+                            OnlineTrackRow(track = track) {
+                                playOnlineStream(track.title, track.artist, track.previewUrl)
+                            }
+                        }
+                    }
 
-                                subtitle =
-                                    "Online playback will be added in the next stage.",
+                    else if (selectedTab == "Radio") {
 
-                                icon = if (selectedTab == "Radio")
-                                    Icons.Default.Radio
-                                else
-                                    Icons.Default.Cloud,
+                        item(key = "radio_intro") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    "WORLD RADIO",
+                                    color = Color.White,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    "Live internet stations from the Radio Browser directory.",
+                                    color = Muted,
+                                    fontSize = 12.sp
+                                )
+                                if (loadingRadio) {
+                                    CircularProgressIndicator(color = NeonBlue)
+                                }
+                                if (radioError.isNotEmpty()) {
+                                    Text(radioError, color = Color(0xFFFF6B80), fontSize = 12.sp)
+                                    TextButton(onClick = {
+                                        radioStations = emptyList()
+                                        loadRadio()
+                                    }) { Text("Retry", color = NeonBlue) }
+                                }
+                            }
+                        }
 
-                                color = NeonBlue,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        items(radioStations, key = { it.id }) { station ->
+                            RadioStationRow(station = station) {
+                                playOnlineStream(station.name, station.country, station.streamUrl)
+                            }
                         }
                     }
 
