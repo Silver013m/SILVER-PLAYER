@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -1257,7 +1258,7 @@ fun SilverPlayerApp() {
                             } else {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.weight(1f), onClick = { selectedTab = "AiDJ" })
-                                    ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Discover" })
+                                    ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Radio" })
                                 }
                             }
                         }
