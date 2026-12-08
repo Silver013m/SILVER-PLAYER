@@ -209,6 +209,12 @@ fun SilverPlayerApp() {
         )
     }
 
+    var playlists by remember { mutableStateOf(loadLocalPlaylists(preferences)) }
+    var selectedPlaylistName by remember { mutableStateOf<String?>(null) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var newPlaylistName by remember { mutableStateOf("") }
+    var trackToAddToPlaylist by remember { mutableStateOf<AudioTrack?>(null) }
+
     var searchQuery by remember {
         mutableStateOf("")
     }
@@ -437,6 +443,36 @@ fun SilverPlayerApp() {
             .apply()
     }
 
+    fun savePlaylists(updated: List<LocalPlaylist>) {
+        playlists = updated
+        preferences.edit().putString("local_playlists", encodeLocalPlaylists(updated)).apply()
+    }
+
+    fun createPlaylist() {
+        val name = newPlaylistName.trim()
+        if (name.isNotEmpty() && playlists.none { it.name.equals(name, ignoreCase = true) }) {
+            savePlaylists(playlists + LocalPlaylist(name = name, trackIds = emptyList()))
+            newPlaylistName = ""
+            showCreatePlaylist = false
+        }
+    }
+
+    fun addTrackToPlaylist(playlistName: String, track: AudioTrack) {
+        val updated = playlists.map { playlist ->
+            if (playlist.name == playlistName && track.id !in playlist.trackIds) {
+                playlist.copy(trackIds = playlist.trackIds + track.id)
+            } else playlist
+        }
+        savePlaylists(updated)
+        trackToAddToPlaylist = null
+    }
+
+    fun removeTrackFromPlaylist(playlistName: String, trackId: Long) {
+        savePlaylists(playlists.map { playlist ->
+            if (playlist.name == playlistName) playlist.copy(trackIds = playlist.trackIds - trackId) else playlist
+        })
+    }
+
     // پخش آهنگ بدون ساخت مجدد فهرست پخش
 
     fun playTrack(index: Int) {
@@ -577,6 +613,52 @@ fun SilverPlayerApp() {
     }
 
     MaterialTheme {
+
+        if (showCreatePlaylist) {
+            AlertDialog(
+                onDismissRequest = { showCreatePlaylist = false },
+                title = { Text("Create playlist") },
+                text = {
+                    OutlinedTextField(
+                        value = newPlaylistName,
+                        onValueChange = { newPlaylistName = it },
+                        label = { Text("Playlist name") },
+                        singleLine = true
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { createPlaylist() }, enabled = newPlaylistName.isNotBlank()) { Text("Create") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCreatePlaylist = false }) { Text("Cancel") }
+                }
+            )
+        }
+
+        trackToAddToPlaylist?.let { track ->
+            AlertDialog(
+                onDismissRequest = { trackToAddToPlaylist = null },
+                title = { Text("Add to playlist") },
+                text = {
+                    Column {
+                        if (playlists.isEmpty()) {
+                            Text("Create a playlist first from Home → My Playlists.")
+                        } else {
+                            playlists.forEach { playlist ->
+                                TextButton(
+                                    onClick = { addTrackToPlaylist(playlist.name, track) },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(playlist.name, modifier = Modifier.weight(1f))
+                                    Text("${playlist.trackIds.size}", color = Muted)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { trackToAddToPlaylist = null }) { Text("Close") } }
+            )
+        }
 
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -749,6 +831,20 @@ fun SilverPlayerApp() {
                             )
                         }
 
+                        item(key = "home_playlists") {
+                            ExploreCard(
+                                title = "My Playlists",
+                                subtitle = "${playlists.size} personal playlists",
+                                icon = Icons.Default.QueueMusic,
+                                color = NeonBlue,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    selectedPlaylistName = null
+                                    selectedTab = "Playlists"
+                                }
+                            )
+                        }
+
                         item(key = "home_radio") {
 
                             ExploreCard(
@@ -781,6 +877,84 @@ fun SilverPlayerApp() {
                                     "${audioTracks.size} songs in your library",
                                     color = Muted,
                                     fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
+
+                    else if (selectedTab == "Playlists") {
+                        item(key = "playlists_header") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (selectedPlaylistName != null) {
+                                    TextButton(onClick = { selectedPlaylistName = null }) {
+                                        Icon(Icons.Default.ArrowBack, contentDescription = null, tint = NeonBlue)
+                                        Text("All playlists", color = NeonBlue)
+                                    }
+                                } else {
+                                    Text("YOUR PLAYLISTS", color = NeonBlue, fontWeight = FontWeight.Bold)
+                                }
+                                Button(
+                                    onClick = { showCreatePlaylist = true },
+                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Create")
+                                }
+                            }
+                        }
+
+                        if (selectedPlaylistName == null) {
+                            if (playlists.isEmpty()) {
+                                item(key = "playlists_empty") {
+                                    Text("No playlists yet. Create your first playlist.", color = Muted)
+                                }
+                            }
+                            items(playlists, key = { it.name }) { playlist ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().clickable { selectedPlaylistName = playlist.name },
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+                                    shape = RoundedCornerShape(16.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.QueueMusic, contentDescription = null, tint = NeonBlue, modifier = Modifier.size(30.dp))
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(playlist.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text("${playlist.trackIds.size} songs", color = Muted, fontSize = 12.sp)
+                                        }
+                                        IconButton(onClick = {
+                                            savePlaylists(playlists.filterNot { it.name == playlist.name })
+                                        }) {
+                                            Icon(Icons.Default.Delete, contentDescription = "Delete playlist", tint = Color(0xFFFF6B80))
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            val activePlaylist = playlists.firstOrNull { it.name == selectedPlaylistName }
+                            val playlistTracks = activePlaylist?.trackIds?.mapNotNull { id -> audioTracks.firstOrNull { it.id == id } } ?: emptyList()
+                            item(key = "playlist_detail_title") {
+                                Text(selectedPlaylistName ?: "", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                                Text("${playlistTracks.size} songs in this playlist", color = Muted, fontSize = 12.sp)
+                            }
+                            if (playlistTracks.isEmpty()) {
+                                item(key = "playlist_detail_empty") {
+                                    Text("This playlist is empty. Open Library and use the add button beside a song.", color = Muted, fontSize = 12.sp)
+                                }
+                            }
+                            items(playlistTracks, key = { it.id }) { track ->
+                                PlaylistTrackRow(
+                                    track = track,
+                                    onClick = { playTrack(trackIndexes[track.id] ?: -1) },
+                                    onRemove = { removeTrackFromPlaylist(selectedPlaylistName!!, track.id) }
                                 )
                             }
                         }
@@ -990,6 +1164,8 @@ fun SilverPlayerApp() {
                                 AudioTrackRow(
                                     track = track,
 
+                                    onAddToPlaylist = { trackToAddToPlaylist = track },
+
                                     isFavorite =
                                         track.id.toString() in favoriteIds,
 
@@ -1145,7 +1321,8 @@ fun AudioTrackRow(
     track: AudioTrack,
     isFavorite: Boolean,
     onClick: () -> Unit,
-    onFavoriteClick: () -> Unit
+    onFavoriteClick: () -> Unit,
+    onAddToPlaylist: () -> Unit = {}
 ) {
 
     Card(
@@ -1212,6 +1389,10 @@ fun AudioTrackRow(
                     fontSize = 11.sp,
                     maxLines = 1
                 )
+            }
+
+            IconButton(onClick = onAddToPlaylist) {
+                Icon(Icons.Default.PlaylistAdd, contentDescription = "Add to playlist", tint = NeonBlue)
             }
 
             IconButton(
@@ -1488,3 +1669,33 @@ fun MiniPlayer(
     }
 }
 
+
+
+@Composable
+private fun PlaylistTrackRow(
+    track: AudioTrack,
+    onClick: () -> Unit,
+    onRemove: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.MusicNote, contentDescription = null, tint = NeonBlue)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(track.title, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(track.artist, color = Muted, fontSize = 11.sp, maxLines = 1)
+            }
+            Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = NeonPurple)
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Default.Delete, contentDescription = "Remove from playlist", tint = Color(0xFFFF6B80))
+            }
+        }
+    }
+}
