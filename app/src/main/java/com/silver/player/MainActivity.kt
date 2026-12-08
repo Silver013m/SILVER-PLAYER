@@ -189,6 +189,8 @@ fun SilverPlayerApp() {
     var bassBoostStrength by remember { mutableIntStateOf(preferences.getInt("bass_boost_strength", 350)) }
     var equalizerBands by remember { mutableStateOf(List(5) { preferences.getInt("eq_band_$it", 0) }) }
     var savedLyrics by remember { mutableStateOf(preferences.getString("saved_lrc_lyrics", "") ?: "") }
+    var selectedTheme by remember { mutableStateOf(preferences.getString("selected_theme", "premium") ?: "premium") }
+    val activeTheme = silverThemes.firstOrNull { it.id == selectedTheme } ?: silverThemes.first()
 
     var playing by remember {
         mutableStateOf(false)
@@ -823,7 +825,7 @@ fun SilverPlayerApp() {
 
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Background
+            color = activeTheme.background
         ) {
 
             Column(
@@ -912,6 +914,7 @@ fun SilverPlayerApp() {
                                     "NowPlaying" -> "NOW PLAYING"
                                     "SoundLab" -> "SILVER SOUND LAB"
                                     "Lyrics" -> "SMART LYRICS"
+                                    "Themes" -> "CHOOSE YOUR THEME"
                                     "Driving" -> "DRIVING MODE"
                                     "RoadTrip" -> "SILVER ROAD TRIP"
                                     "AiDJ" -> "SILVER AI DJ"
@@ -994,6 +997,18 @@ fun SilverPlayerApp() {
                                             selectedTab = "NowPlaying"
                                         }
                                     }
+                                }
+                            )
+                        }
+                    }
+
+                    if (selectedTab == "Themes") {
+                        item(key = "theme_picker_screen") {
+                            ThemePickerScreen(
+                                selectedTheme = selectedTheme,
+                                onSelect = {
+                                    selectedTheme = it
+                                    preferences.edit().putString("selected_theme", it).apply()
                                 }
                             )
                         }
@@ -1202,6 +1217,9 @@ fun SilverPlayerApp() {
                         }
                         item(key = "tools_for_you") {
                             ExploreCard(title = "Made for You", subtitle = "Recommendations based on your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
+                        }
+                        item(key = "tools_themes") {
+                            ExploreCard(title = "Appearance & Themes", subtitle = "Four styles • " + activeTheme.name + " selected", icon = Icons.Default.Palette, color = activeTheme.accent, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
                         }
                         item(key = "tools_lyrics") {
                             ExploreCard(title = "Smart Lyrics", subtitle = if (savedLyrics.isBlank()) "Add timed lyrics for offline sync" else "Offline timed lyrics saved", icon = Icons.Default.Lyrics, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
@@ -1672,7 +1690,7 @@ fun SilverPlayerApp() {
                 // نوار ناوبری
 
                 NavigationBar(
-                    containerColor = Color(0xFF10101D),
+                    containerColor = activeTheme.background.copy(alpha = 0.96f),
                     contentColor = Color.White
                 ) {
                     val tabs = listOf(
@@ -1696,8 +1714,8 @@ fun SilverPlayerApp() {
                             icon = { Icon(icon, contentDescription = label) },
                             label = { Text(label, fontSize = 10.sp) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = NeonBlue,
-                                selectedTextColor = NeonBlue,
+                                selectedIconColor = activeTheme.accent,
+                                selectedTextColor = activeTheme.accent,
                                 indicatorColor = Color(0xFF29203D),
                                 unselectedIconColor = Muted,
                                 unselectedTextColor = Muted
