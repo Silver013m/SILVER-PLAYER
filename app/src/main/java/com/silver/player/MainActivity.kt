@@ -55,7 +55,8 @@ data class AudioTrack(
     val title: String,
     val artist: String,
     val duration: Long,
-    val uri: Uri
+    val uri: Uri,
+    val artworkUri: Uri?
 )
 
 class MainActivity : ComponentActivity() {
@@ -93,7 +94,8 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
         MediaStore.Audio.Media._ID,
         MediaStore.Audio.Media.TITLE,
         MediaStore.Audio.Media.ARTIST,
-        MediaStore.Audio.Media.DURATION
+        MediaStore.Audio.Media.DURATION,
+        MediaStore.Audio.Media.ALBUM_ID
     )
 
     val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
@@ -124,6 +126,7 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
         val durationColumn = cursor.getColumnIndexOrThrow(
             MediaStore.Audio.Media.DURATION
         )
+        val albumIdColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
 
         while (cursor.moveToNext()) {
 
@@ -136,6 +139,8 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
                 ?: "Unknown artist"
 
             val duration = cursor.getLong(durationColumn)
+            val albumId = cursor.getLong(albumIdColumn)
+            val artworkUri = if (albumId > 0L) Uri.parse("content://media/external/audio/albumart/$albumId") else null
 
             val uri = Uri.withAppendedPath(
                 collection,
@@ -148,7 +153,8 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
                     title,
                     artist,
                     duration,
-                    uri
+                    uri,
+                    artworkUri
                 )
             )
         }
@@ -182,6 +188,7 @@ fun SilverPlayerApp() {
         mutableStateOf("No song selected")
     }
     var currentArtist by remember { mutableStateOf("Choose a song to begin") }
+    var currentArtworkUri by remember { mutableStateOf<Uri?>(null) }
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var sleepTimerJob by remember { mutableStateOf<Job?>(null) }
@@ -267,6 +274,7 @@ fun SilverPlayerApp() {
                     MediaMetadata.Builder()
                         .setTitle(track.title)
                         .setArtist(track.artist)
+                        .setArtworkUri(track.artworkUri)
                         .build()
                 )
                 .build()
@@ -371,6 +379,7 @@ fun SilverPlayerApp() {
                     mediaItem?.mediaMetadata?.title?.toString()
                         ?: "Unknown song"
                 currentArtist = mediaItem?.mediaMetadata?.artist?.toString() ?: "Unknown artist"
+                currentArtworkUri = mediaItem?.mediaMetadata?.artworkUri
             }
 
             override fun onPlayerError(
@@ -586,6 +595,7 @@ fun SilverPlayerApp() {
             player.play()
             currentTitle = title
             currentArtist = artist
+            currentArtworkUri = null
             errorMessage = ""
         } catch (e: Exception) {
             errorMessage = "Could not start online playback."
@@ -828,6 +838,7 @@ fun SilverPlayerApp() {
                             NowPlayingScreen(
                                 title = currentTitle,
                                 artist = currentArtist,
+                                artworkUri = currentArtworkUri,
                                 playing = playing,
                                 position = position,
                                 duration = duration,
