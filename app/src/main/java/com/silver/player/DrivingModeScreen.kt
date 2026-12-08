@@ -3,6 +3,7 @@ package com.silver.player
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -34,7 +35,7 @@ fun DrivingModeScreen(
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onExit) { Icon(Icons.Default.ArrowBack, contentDescription = "Exit driving mode", tint = Color.White) }
+            IconButton(onClick = onExit) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Exit driving mode", tint = Color.White) }
             Text("DRIVING MODE", color = Color(0xFF00E6B8), fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
         Surface(
