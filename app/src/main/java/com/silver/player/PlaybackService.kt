@@ -47,11 +47,15 @@ class PlaybackService : MediaSessionService() {
             if (key == "volume_leveling_enabled") applyVolumeLeveling(shared.getBoolean(key, false))
         }.also { prefs.registerOnSharedPreferenceChangeListener(it) }
 
-        player.addAudioListener(object : androidx.media3.exoplayer.audio.AudioListener {
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            @androidx.media3.common.util.UnstableApi
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 applyVolumeLeveling(prefs.getBoolean("volume_leveling_enabled", false))
             }
         })
+        // Apply the effect immediately as well, in case the session ID was created
+        // before this listener was registered.
+        applyVolumeLeveling(prefs.getBoolean("volume_leveling_enabled", false))
 
         audioDeviceCallback = object : android.media.AudioDeviceCallback() {
             override fun onAudioDevicesRemoved(removedDevices: Array<android.media.AudioDeviceInfo>) {
