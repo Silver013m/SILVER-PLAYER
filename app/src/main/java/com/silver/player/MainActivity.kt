@@ -1221,7 +1221,7 @@ fun SilverPlayerApp() {
                             ExploreCard(title = "Made for You", subtitle = "Recommendations based on your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
                         }
                         item(key = "tools_themes") {
-                            ExploreCard(title = "Appearance & Themes", subtitle = "Four styles • " + activeTheme.name + " selected", icon = Icons.Default.Palette, color = activeTheme.accent, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
+                            ExploreCard(title = "Appearance & Themes", subtitle = "Five styles • " + activeTheme.name + " selected", icon = Icons.Default.Palette, color = activeTheme.accent, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
                         }
                         item(key = "tools_lyrics") {
                             ExploreCard(title = "Smart Lyrics", subtitle = if (savedLyrics.isBlank()) "Add timed lyrics for offline sync" else "Offline timed lyrics saved", icon = Icons.Default.Lyrics, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
