@@ -840,7 +840,16 @@ fun SilverPlayerApp() {
 
                     // صفحه پخش کامل
 
-                    if (selectedTab == "NowPlaying") {
+                    if (selectedTab == "Equalizer") {
+                        item(key = "equalizer_screen") {
+                            EqualizerScreen(
+                                audioSessionId = audioSessionId,
+                                onBack = { selectedTab = "NowPlaying" }
+                            )
+                        }
+                    }
+
+                    else if (selectedTab == "NowPlaying") {
                         item(key = "now_playing_screen") {
                             NowPlayingScreen(
                                 title = currentTitle,
