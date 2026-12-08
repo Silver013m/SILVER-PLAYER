@@ -898,7 +898,7 @@ fun SilverPlayerApp() {
 
                             Text(
                                 when (selectedTab) {
-                                    "Library" -> "MY LIBRARY"
+                                    "Library" -> "MY LIBRARY"\n                                    "Discover" -> "DISCOVER"\n                                    "Tools" -> "YOUR TOOLS"
                                     "Favorites" -> "FAVORITES"
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
@@ -1103,153 +1103,116 @@ fun SilverPlayerApp() {
 
                     // صفحه اصلی
 
-                    else if (selectedTab == "Home") {
-
-                        item(key = "home_library") {
-
-                            ExploreCard(
-                                title = "My Music Library",
-                                subtitle = "Browse all songs on your phone",
-                                icon = Icons.Default.LibraryMusic,
-                                color = NeonPurple,
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    selectedTab = "Library"
-                                    searchQuery = ""
-
-                                    if (audioTracks.isEmpty()) {
-                                        if (hasAudioPermission(context)) {
-                                            refreshLibrary()
-                                        } else {
-                                            permissionLauncher.launch(
-                                                audioPermission()
-                                            )
-                                        }
-                                    }
-                                }
-                            )
+                    else if (selectedTab == "Discover") {
+                        item(key = "discover_intro") {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("DISCOVER SOMETHING NEW", color = NeonBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                Text("Music beyond your library.", color = Muted, fontSize = 13.sp)
+                            }
                         }
+                        item(key = "discover_online") {
+                            ExploreCard(title = "Online Music", subtitle = "Search songs and listen to preview clips", icon = Icons.Default.Cloud, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Online" })
+                        }
+                        item(key = "discover_radio") {
+                            ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
+                        }
+                        item(key = "discover_ai") {
+                            ExploreCard(title = "SILVER AI DJ", subtitle = "Mood mixes and music surprises", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
+                        }
+                    }
 
-                        item(key = "home_favorites") {
-
-                            ExploreCard(
-                                title = "Favorites",
-                                subtitle = "Your favorite songs",
-                                icon = Icons.Default.Favorite,
-                                color = NeonPurple,
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    selectedTab = "Favorites"
-                                    searchQuery = ""
-                                }
-                            )
+                    else if (selectedTab == "Tools") {
+                        item(key = "tools_intro") {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("YOUR MUSIC TOOLS", color = NeonBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                Text("Useful controls for every listening moment.", color = Muted, fontSize = 13.sp)
+                            }
                         }
-
-                        item(key = "home_online") {
-
-                            ExploreCard(
-                                title = "Online Music",
-                                subtitle = "Discover music online",
-                                icon = Icons.Default.Cloud,
-                                color = NeonBlue,
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    selectedTab = "Online"
-                                }
-                            )
+                        item(key = "tools_road_trip") {
+                            ExploreCard(title = "SILVER ROAD TRIP", subtitle = "Build a playlist for your journey time", icon = Icons.Default.Route, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
                         }
-
-                        item(key = "home_playlists") {
-                            ExploreCard(
-                                title = "My Playlists",
-                                subtitle = "${playlists.size} personal playlists",
-                                icon = Icons.Default.QueueMusic,
-                                color = NeonBlue,
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    selectedPlaylistName = null
-                                    selectedTab = "Playlists"
-                                }
-                            )
+                        item(key = "tools_driving") {
+                            ExploreCard(title = "Driving Mode", subtitle = "Large, distraction-reduced playback controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
                         }
-
-                        item(key = "home_radio") {
-
-                            ExploreCard(
-                                title = "Internet Radio",
-                                subtitle = "Listen to stations worldwide",
-                                icon = Icons.Default.Radio,
-                                color = Color(0xFF00E6B8),
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    selectedTab = "Radio"
-                                }
-                            )
+                        item(key = "tools_queue") {
+                            ExploreCard(title = "Play Queue", subtitle = "Manage what plays next", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
                         }
-
-                        item(key = "home_ai_dj") {
-                            ExploreCard(title = "SILVER AI DJ", subtitle = "Smart mixes, moods and surprises", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
+                        item(key = "tools_history") {
+                            ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
                         }
-                        item(key = "home_queue") {
-                            ExploreCard(title = "Play Queue", subtitle = "View, play and remove upcoming tracks", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
+                        item(key = "tools_for_you") {
+                            ExploreCard(title = "Made for You", subtitle = "Recommendations based on your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
                         }
-                        item(key = "home_for_you") {
-                            ExploreCard(title = "Made for You", subtitle = "Personal recommendations from your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
-                        }
-                        item(key = "home_road_trip") {
-                            ExploreCard(
-                                title = "SILVER ROAD TRIP",
-                                subtitle = "Create a playlist for your drive duration",
-                                icon = Icons.Default.Route,
-                                color = Color(0xFF00E6B8),
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    selectedTab = "RoadTrip"
-                                    if (audioTracks.isEmpty()) {
-                                        if (hasAudioPermission(context)) refreshLibrary()
-                                        else permissionLauncher.launch(audioPermission())
-                                    }
-                                }
-                            )
-                        }
-                        item(key = "home_driving") {
-                            ExploreCard(title = "Driving Mode", subtitle = "Large, distraction-reduced controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
-                        }
-                        item(key = "home_volume_leveling") {
+                        item(key = "tools_volume") {
                             ExploreCard(title = "Auto Volume Leveling", subtitle = if (volumeLevelingEnabled) "Enabled • soft loudness boost" else "Disabled • keep original output", icon = Icons.Default.VolumeUp, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = {
                                 volumeLevelingEnabled = !volumeLevelingEnabled
                                 preferences.edit().putBoolean("volume_leveling_enabled", volumeLevelingEnabled).apply()
                             })
                         }
-                        item(key = "home_widget_hint") {
-                            ExploreCard(title = "SILVER Home Widget", subtitle = "Add SILVER PLAYER from your phone's widget picker", icon = Icons.Default.Widgets, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = {
+                        item(key = "tools_widget") {
+                            ExploreCard(title = "SILVER Home Widget", subtitle = "Find SILVER PLAYER in your phone's widget picker", icon = Icons.Default.Widgets, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = {
                                 context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             })
                         }
-                        item(key = "home_history") {
-                            ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
-                        }
+                    }
 
-                        item(key = "home_collection") {
-
-                            Column {
-
-                                Text(
-                                    "YOUR COLLECTION",
-                                    color = NeonBlue,
-                                    fontSize = 12.sp,
-                                    letterSpacing = 2.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Spacer(Modifier.height(8.dp))
-
-                                Text(
-                                    "${audioTracks.size} songs in your library",
-                                    color = Muted,
-                                    fontSize = 13.sp
-                                )
+                    // صفحه اصلی Premium Dark
+                    else if (selectedTab == "Home") {
+                        item(key = "home_featured") {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable { selectedTab = "ForYou" },
+                                shape = RoundedCornerShape(24.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF171B2A))
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("FEATURED MIX", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                        Spacer(Modifier.weight(1f))
+                                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = NeonPurple)
+                                    }
+                                    Text("Your Sound.", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                                    Text("A mix shaped by your listening taste.", color = Muted, fontSize = 12.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("MADE FOR YOU", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.weight(1f))
+                                        Icon(Icons.Default.PlayCircleFilled, contentDescription = "Open Made for You", tint = NeonBlue, modifier = Modifier.size(38.dp))
+                                    }
+                                }
                             }
+                        }
+                        item(key = "home_mood_heading") {
+                            Text("EXPLORE YOUR SOUND", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        }
+                        item(key = "home_explore_row_one") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.weight(1f), onClick = { selectedTab = "AiDJ" })
+                                ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Radio" })
+                            }
+                        }
+                        item(key = "home_explore_row_two") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFF00E6B8), modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
+                                ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFFF7C9F), modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
+                            }
+                        }
+                        item(key = "home_collection_heading") {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("YOUR COLLECTION", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { selectedTab = "Library"; searchQuery = "" }) { Text("SEE ALL", color = NeonBlue) }
+                            }
+                        }
+                        item(key = "home_library_card") {
+                            ExploreCard(title = "Music Library", subtitle = "${audioTracks.size} songs on this device", icon = Icons.Default.LibraryMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = {
+                                selectedTab = "Library"
+                                searchQuery = ""
+                                if (audioTracks.isEmpty()) {
+                                    if (hasAudioPermission(context)) refreshLibrary()
+                                    else permissionLauncher.launch(audioPermission())
+                                }
+                            })
+                        }
+                        item(key = "home_recent_card") {
+                            ExploreCard(title = "Recently Played", subtitle = "${recentlyPlayedIds.size} tracks in your history", icon = Icons.Default.History, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
                         }
                     }
 
@@ -1432,6 +1395,39 @@ fun SilverPlayerApp() {
 
                     else {
 
+                        if (selectedTab == "Library" || selectedTab == "Favorites") {
+                            item(key = "library_shortcuts") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(
+                                        Triple("Songs", "Library", Icons.Default.LibraryMusic),
+                                        Triple("Favorites", "Favorites", Icons.Default.Favorite),
+                                        Triple("Playlists", "Playlists", Icons.Default.QueueMusic)
+                                    ).forEach { (label, destination, icon) ->
+                                        FilterChip(
+                                            selected = selectedTab == destination,
+                                            onClick = {
+                                                selectedTab = destination
+                                                searchQuery = ""
+                                                if (destination == "Library" && audioTracks.isEmpty()) {
+                                                    if (hasAudioPermission(context)) refreshLibrary()
+                                                    else permissionLauncher.launch(audioPermission())
+                                                }
+                                            },
+                                            label = { Text(label, fontSize = 11.sp) },
+                                            leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = Color(0xFF29203D),
+                                                selectedLabelColor = NeonBlue,
+                                                selectedLeadingIconColor = NeonBlue,
+                                                labelColor = Muted,
+                                                iconColor = Muted
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         item(key = "search_field") {
 
                             OutlinedTextField(
@@ -1613,70 +1609,26 @@ fun SilverPlayerApp() {
                     containerColor = Color(0xFF10101D),
                     contentColor = Color.White
                 ) {
-
                     val tabs = listOf(
-                        Triple(
-                            "Home",
-                            Icons.Default.Home,
-                            "Home"
-                        ),
-                        Triple(
-                            "Search",
-                            Icons.Default.Search,
-                            "Search"
-                        ),
-                        Triple(
-                            "Library",
-                            Icons.Default.LibraryMusic,
-                            "Library"
-                        ),
-                        Triple(
-                            "Favorites",
-                            Icons.Default.Favorite,
-                            "Favorites"
-                        )
+                        Triple("Home", Icons.Default.Home, "Home"),
+                        Triple("Explore", Icons.Default.Explore, "Discover"),
+                        Triple("Player", Icons.Default.Album, "NowPlaying"),
+                        Triple("Library", Icons.Default.LibraryMusic, "Library"),
+                        Triple("More", Icons.Default.Settings, "Tools")
                     )
-
                     tabs.forEach { (label, icon, key) ->
-
                         NavigationBarItem(
-
                             selected = selectedTab == key,
-
                             onClick = {
-
                                 selectedTab = key
                                 searchQuery = ""
-
-                                if (
-                                    key == "Library" &&
-                                    audioTracks.isEmpty()
-                                ) {
-
-                                    if (hasAudioPermission(context)) {
-                                        refreshLibrary()
-                                    } else {
-                                        permissionLauncher.launch(
-                                            audioPermission()
-                                        )
-                                    }
+                                if (key == "Library" && audioTracks.isEmpty()) {
+                                    if (hasAudioPermission(context)) refreshLibrary()
+                                    else permissionLauncher.launch(audioPermission())
                                 }
                             },
-
-                            icon = {
-                                Icon(
-                                    icon,
-                                    contentDescription = label
-                                )
-                            },
-
-                            label = {
-                                Text(
-                                    label,
-                                    fontSize = 10.sp
-                                )
-                            },
-
+                            icon = { Icon(icon, contentDescription = label) },
+                            label = { Text(label, fontSize = 10.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = NeonBlue,
                                 selectedTextColor = NeonBlue,
