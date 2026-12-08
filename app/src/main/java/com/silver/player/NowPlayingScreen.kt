@@ -38,10 +38,14 @@ fun NowPlayingScreen(
     duration: Long,
     speed: Float,
     sleepTimerMinutes: Int,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
     onBack: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
+    onShuffleToggle: () -> Unit,
+    onRepeatCycle: () -> Unit,
     onSeek: (Long) -> Unit,
     onSpeedChange: (Float) -> Unit,
     onSleepTimer: () -> Unit
@@ -145,7 +149,42 @@ fun NowPlayingScreen(
             }
         }
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onShuffleToggle) {
+                Icon(
+                    Icons.Default.Shuffle,
+                    contentDescription = "Shuffle",
+                    tint = if (shuffleEnabled) Color(0xFF36CFFF) else Color(0xFF9995AA),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(Modifier.width(24.dp))
+            TextButton(onClick = onRepeatCycle) {
+                Icon(
+                    if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                    contentDescription = "Repeat",
+                    tint = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color(0xFF36CFFF) else Color(0xFF9995AA)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    when (repeatMode) {
+                        androidx.media3.common.Player.REPEAT_MODE_ONE -> "ONE"
+                        androidx.media3.common.Player.REPEAT_MODE_ALL -> "ALL"
+                        else -> "OFF"
+                    },
+                    color = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color(0xFF36CFFF) else Color(0xFF9995AA),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
