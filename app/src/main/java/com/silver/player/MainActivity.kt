@@ -618,6 +618,57 @@ fun SilverPlayerApp() {
         }
     }
 
+    fun playDjMix(mood: String) {
+        val player = controller
+        if (player == null) {
+            errorMessage = "Player is still connecting."
+            return
+        }
+        if (audioTracks.isEmpty()) {
+            errorMessage = "Your music library is empty."
+            return
+        }
+
+        val keywords = when (mood) {
+            "calm" -> listOf("calm", "relax", "peace", "soft", "acoustic", "piano", "ambient", "آرام", "ملایم")
+            "energetic" -> listOf("dance", "party", "workout", "energy", "rock", "remix", "fast", "شاد", "انرژی")
+            "romantic" -> listOf("love", "romance", "heart", "lover", "عشق", "عاشقانه", "رمانتیک")
+            "sad" -> listOf("sad", "blue", "lonely", "rain", "غم", "دلتنگ", "تنهایی", "غمگین")
+            "epic" -> listOf("epic", "cinematic", "battle", "hero", "orchestra", "حماسی", "نبرد")
+            "night" -> listOf("night", "sleep", "slow", "calm", "piano", "ambient", "آرام", "شب", "ملایم")
+            else -> emptyList()
+        }
+
+        val chosen = if (mood == "surprise") {
+            audioTracks.shuffled().take(25)
+        } else {
+            val matches = audioTracks.filter { track ->
+                val text = "\${track.title} \${track.artist}".lowercase()
+                keywords.any { text.contains(it.lowercase()) }
+            }
+            val source = if (matches.size >= 3) matches else audioTracks
+            source.shuffled().take(25)
+        }
+
+        val items = chosen.mapNotNull { track -> trackIndexes[track.id]?.let { mediaItems.getOrNull(it) } }
+        if (items.isEmpty()) {
+            errorMessage = "Could not create a DJ mix."
+            return
+        }
+        try {
+            player.setShuffleModeEnabled(false)
+            player.repeatMode = Player.REPEAT_MODE_ALL
+            player.setMediaItems(items, 0, C.TIME_UNSET)
+            player.prepare()
+            player.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
+            player.play()
+            errorMessage = ""
+            selectedTab = "NowPlaying"
+        } catch (e: Exception) {
+            errorMessage = "Could not start the AI DJ mix."
+        }
+    }
+
     // فیلتر بهینه کتابخانه
 
     val filteredTracks by remember(
@@ -820,6 +871,7 @@ fun SilverPlayerApp() {
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
                                     "NowPlaying" -> "NOW PLAYING"
+                                    "AiDJ" -> "SILVER AI DJ"
                                     else -> "Feel the music."
                                 },
                                 color = Color.White,
@@ -876,6 +928,18 @@ fun SilverPlayerApp() {
                                     controller?.setPlaybackParameters(PlaybackParameters(speed, 1f))
                                 },
                                 onSleepTimer = { showSleepTimer = true }
+                            )
+                        }
+                    }
+
+                    else if (selectedTab == "AiDJ") {
+                        item(key = "ai_dj_screen") {
+                            AiDjScreen(
+                                songCount = audioTracks.size,
+                                favoriteCount = favoriteIds.size,
+                                onSurprise = { playDjMix("surprise") },
+                                onMoodMix = { mood -> playDjMix(mood) },
+                                onNightMode = { playDjMix("night") }
                             )
                         }
                     }
@@ -963,6 +1027,17 @@ fun SilverPlayerApp() {
                                 onClick = {
                                     selectedTab = "Radio"
                                 }
+                            )
+                        }
+
+                        item(key = "home_ai_dj") {
+                            ExploreCard(
+                                title = "SILVER AI DJ",
+                                subtitle = "Smart mixes, moods and surprises",
+                                icon = Icons.Default.AutoAwesome,
+                                color = NeonPurple,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { selectedTab = "AiDJ" }
                             )
                         }
 
