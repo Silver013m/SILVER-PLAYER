@@ -1,0 +1,258 @@
+package com.silver.player
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URLEncoder
+import java.net.URL
+import java.util.Locale
+
+private val RoadPurple = Color(0xFFB44CFF)
+private val RoadBlue = Color(0xFF36CFFF)
+private val RoadMuted = Color(0xFF9995AA)
+
+private data class RoadRoute(val distanceKm: Double, val durationMinutes: Int)
+
+private fun requestRoadRoute(origin: String, destination: String): RoadRoute {
+    fun geocode(place: String): Pair<Double, Double> {
+        val encoded = URLEncoder.encode(place, "UTF-8")
+        val connection = (URL("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=$encoded").openConnection() as HttpURLConnection)
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("User-Agent", "SILVER-PLAYER/1.0 (Android music player)")
+        try {
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val result = org.json.JSONArray(body)
+            if (result.length() == 0) throw IllegalStateException("Place not found: $place")
+            val first = result.getJSONObject(0)
+            return first.getString("lon").toDouble() to first.getString("lat").toDouble()
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    val start = geocode(origin)
+    val end = geocode(destination)
+    val routeUrl = "https://router.project-osrm.org/route/v1/driving/${start.first},${start.second};${end.first},${end.second}?overview=false"
+    val connection = URL(routeUrl).openConnection() as HttpURLConnection
+    connection.connectTimeout = 12000
+    connection.readTimeout = 20000
+    try {
+        val body = connection.inputStream.bufferedReader().use { it.readText() }
+        val root = JSONObject(body)
+        val routes = root.optJSONArray("routes") ?: throw IllegalStateException("No route found")
+        if (routes.length() == 0) throw IllegalStateException("No route found")
+        val route = routes.getJSONObject(0)
+        return RoadRoute(
+            distanceKm = route.getDouble("distance") / 1000.0,
+            durationMinutes = (route.getDouble("duration") / 60.0).toInt().coerceAtLeast(1)
+        )
+    } finally {
+        connection.disconnect()
+    }
+}
+
+@Composable
+fun RoadTripScreen(
+    audioCount: Int,
+    onCreatePlaylist: (Long) -> Unit
+) {
+    var inputMode by remember { mutableStateOf("manual") }
+    var distanceText by remember { mutableStateOf("") }
+    var speedText by remember { mutableStateOf("90") }
+    var origin by remember { mutableStateOf("") }
+    var destination by remember { mutableStateOf("") }
+    var route by remember { mutableStateOf<RoadRoute?>(null) }
+    var estimatedMinutes by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    fun calculateManual() {
+        val distance = distanceText.toDoubleOrNull()
+        val speed = speedText.toDoubleOrNull()
+        if (distance == null || distance <= 0.0 || speed == null || speed <= 0.0) {
+            error = "Enter a valid distance and average speed."
+            estimatedMinutes = 0
+            return
+        }
+        route = null
+        estimatedMinutes = (distance / speed * 60.0).toInt().coerceAtLeast(1)
+        error = ""
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = RoadBlue, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("SILVER ROAD TRIP", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Build a soundtrack that matches your drive", color = RoadMuted, fontSize = 11.sp)
+                    }
+                }
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = inputMode == "manual",
+                        onClick = { inputMode = "manual"; error = ""; estimatedMinutes = 0 },
+                        shape = SegmentedButtonDefaults.itemShape(0, 2)
+                    ) { Text("Distance + speed", fontSize = 11.sp) }
+                    SegmentedButton(
+                        selected = inputMode == "route",
+                        onClick = { inputMode = "route"; error = ""; estimatedMinutes = 0 },
+                        shape = SegmentedButtonDefaults.itemShape(1, 2)
+                    ) { Text("Start + destination", fontSize = 11.sp) }
+                }
+
+                if (inputMode == "manual") {
+                    OutlinedTextField(
+                        value = distanceText,
+                        onValueChange = { distanceText = it; estimatedMinutes = 0 },
+                        label = { Text("Distance (km)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = roadFieldColors()
+                    )
+                    OutlinedTextField(
+                        value = speedText,
+                        onValueChange = { speedText = it; estimatedMinutes = 0 },
+                        label = { Text("Average speed (km/h)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = roadFieldColors()
+                    )
+                    Button(
+                        onClick = { calculateManual() },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = RoadPurple)
+                    ) { Text("CALCULATE DRIVE TIME") }
+                } else {
+                    OutlinedTextField(
+                        value = origin,
+                        onValueChange = { origin = it; route = null; estimatedMinutes = 0 },
+                        label = { Text("Starting point") },
+                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = roadFieldColors()
+                    )
+                    OutlinedTextField(
+                        value = destination,
+                        onValueChange = { destination = it; route = null; estimatedMinutes = 0 },
+                        label = { Text("Destination") },
+                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = roadFieldColors()
+                    )
+                    Button(
+                        onClick = {
+                            if (origin.isBlank() || destination.isBlank()) {
+                                error = "Enter both the starting point and destination."
+                            } else {
+                                loading = true
+                                error = ""
+                                scope.launch {
+                                    try {
+                                        val result = withContext(Dispatchers.IO) { requestRoadRoute(origin.trim(), destination.trim()) }
+                                        route = result
+                                        estimatedMinutes = result.durationMinutes
+                                    } catch (e: Exception) {
+                                        error = "Could not calculate the route. Check the place names and internet connection."
+                                        estimatedMinutes = 0
+                                    } finally {
+                                        loading = false
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !loading,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = RoadPurple)
+                    ) {
+                        if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                        else Text("FIND ROUTE & TIME")
+                    }
+                    Text("Route estimates need an internet connection.", color = RoadMuted, fontSize = 10.sp)
+                }
+            }
+        }
+
+        if (error.isNotBlank()) {
+            Text(error, color = Color(0xFFFF7188), fontSize = 12.sp)
+        }
+
+        if (estimatedMinutes > 0) {
+            val hours = estimatedMinutes / 60
+            val minutes = estimatedMinutes % 60
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF142033)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("ESTIMATED DRIVE", color = RoadBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(
+                        if (hours > 0) "${hours}h ${minutes}m" else "${minutes} min",
+                        color = Color.White,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    route?.let {
+                        Text(String.format(Locale.getDefault(), "Route distance: %.1f km", it.distanceKm), color = RoadMuted, fontSize = 12.sp)
+                    }
+                    Text("Your playlist will be assembled from your local music library.", color = RoadMuted, fontSize = 11.sp)
+                    Button(
+                        onClick = { onCreatePlaylist(estimatedMinutes * 60_000L) },
+                        enabled = audioCount > 0,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = RoadBlue, contentColor = Color(0xFF080812))
+                    ) {
+                        Icon(Icons.Default.MusicNote, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("CREATE ROAD TRIP PLAYLIST")
+                    }
+                    if (audioCount == 0) Text("Scan your music library first.", color = Color(0xFFFFC857), fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun roadFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = Color.White,
+    unfocusedTextColor = Color.White,
+    focusedBorderColor = RoadBlue,
+    unfocusedBorderColor = RoadMuted,
+    focusedLabelColor = RoadBlue,
+    unfocusedLabelColor = RoadMuted,
+    cursorColor = RoadBlue
+)
