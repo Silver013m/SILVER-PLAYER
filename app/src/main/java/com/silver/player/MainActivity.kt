@@ -1342,12 +1342,3 @@ fun MiniPlayer(
     }
 }
 
-private fun formatDuration(milliseconds: Long): String {
-
-    val totalSeconds = milliseconds.coerceAtLeast(0L) / 1000
-
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-
-    return "%02d:%02d".format(minutes, seconds)
-}
