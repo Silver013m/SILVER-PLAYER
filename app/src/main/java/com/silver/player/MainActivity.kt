@@ -839,23 +839,34 @@ fun SilverPlayerApp() {
             modifier = Modifier.fillMaxSize(),
             color = activeTheme.background
         ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                // Adapt the content density to the available window width.
+                val compactWidth = maxWidth < 360.dp
+                val horizontalPadding = when {
+                    maxWidth < 360.dp -> 12.dp
+                    maxWidth < 600.dp -> 18.dp
+                    else -> 28.dp
+                }
+                val contentMaxWidth = if (maxWidth >= 840.dp) 760.dp else Dp.Infinity
 
-            Column(
-                modifier = Modifier.fillMaxSize()
-            ) {
-
-                LazyColumn(
+                Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-
-                    contentPadding = PaddingValues(
-                        horizontal = 20.dp,
-                        vertical = 20.dp
-                    ),
-
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxSize()
+                        .align(Alignment.TopCenter)
                 ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+
+                        contentPadding = PaddingValues(
+                            horizontal = horizontalPadding,
+                            vertical = if (compactWidth) 14.dp else 20.dp
+                        ),
+
+                        verticalArrangement = Arrangement.spacedBy(if (compactWidth) 10.dp else 12.dp)
+                    ) {
 
                     // سربرگ
 
@@ -874,7 +885,7 @@ fun SilverPlayerApp() {
                                 Text(
                                     "SILVER",
                                     color = Color.White,
-                                    fontSize = 28.sp,
+                                    fontSize = if (compactWidth) 24.sp else 28.sp,
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 3.sp
                                 )
@@ -935,7 +946,7 @@ fun SilverPlayerApp() {
                                     else -> "Feel the music."
                                 },
                                 color = Color.White,
-                                fontSize = 25.sp,
+                                fontSize = if (compactWidth) 21.sp else 25.sp,
                                 fontWeight = FontWeight.Bold
                             )
 
@@ -1238,15 +1249,29 @@ fun SilverPlayerApp() {
                             Text("EXPLORE YOUR SOUND", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
                         item(key = "home_explore_row_one") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.weight(1f), onClick = { selectedTab = "AiDJ" })
-                                ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Radio" })
+                            if (compactWidth) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
+                                    ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
+                                }
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.weight(1f), onClick = { selectedTab = "AiDJ" })
+                                    ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Discover" })
+                                }
                             }
                         }
                         item(key = "home_explore_row_two") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFF00E6B8), modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
-                                ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFFF7C9F), modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
+                            if (compactWidth) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
+                                    ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFFF7C9F), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Favorites"; searchQuery = "" })
+                                }
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFF00E6B8), modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
+                                    ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFFF7C9F), modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
+                                }
                             }
                         }
                         item(key = "home_collection_heading") {
@@ -1691,6 +1716,7 @@ fun SilverPlayerApp() {
                                 unselectedTextColor = Muted
                             )
                         )
+                    }
                     }
                 }
             }
