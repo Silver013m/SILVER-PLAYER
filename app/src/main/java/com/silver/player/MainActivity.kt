@@ -940,7 +940,6 @@ fun SilverPlayerApp() {
                                     "Themes" -> "CHOOSE YOUR THEME"
                                     "Visualizer" -> "DYNAMIC VISUALIZER"
                                     "Driving" -> "CAR DASHBOARD"
-                                    "Driving" -> "DRIVING MODE"
                                     "RoadTrip" -> "SILVER ROAD TRIP"
                                     "AiDJ" -> "SILVER AI DJ"
                                     "Queue" -> "PLAY QUEUE"
@@ -1385,7 +1384,7 @@ fun SilverPlayerApp() {
                                 PlaylistTrackRow(
                                     track = track,
                                     onClick = { playTrack(trackIndexes[track.id] ?: -1) },
-                                    onRemove = { removeTrackFromPlaylist(selectedPlaylistName!!, track.id) }
+                                    onRemove = { selectedPlaylistName?.let { removeTrackFromPlaylist(it, track.id) } }
                                 )
                             }
                         }
@@ -1484,8 +1483,8 @@ fun SilverPlayerApp() {
                         }
                     }
 
-                    else if (selectedTab == "Driving") {
-                        // Driving controls are rendered above.
+                    else if (selectedTab in setOf("Driving", "Themes", "Visualizer", "Lyrics", "NowPlaying")) {
+                        // These dedicated screens are rendered above; do not fall through to the library UI.
                     }
 
                     // کتابخانه، علاقه مندی و جستجو
@@ -1818,7 +1817,7 @@ fun AudioTrackRow(
             }
 
             IconButton(onClick = onAddToPlaylist) {
-                Icon(Icons.Default.PlaylistAdd, contentDescription = "Add to playlist", tint = NeonBlue)
+                Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = "Add to playlist", tint = NeonBlue)
             }
 
             IconButton(
