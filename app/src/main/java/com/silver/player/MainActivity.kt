@@ -1152,7 +1152,7 @@ fun SilverPlayerApp() {
                         }
                         item(key = "home_widget_hint") {
                             ExploreCard(title = "SILVER Home Widget", subtitle = "Add SILVER PLAYER from your phone's widget picker", icon = Icons.Default.Widgets, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = {
-                                context.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             })
                         }
                         item(key = "home_history") {
@@ -1351,6 +1351,10 @@ fun SilverPlayerApp() {
                                 playOnlineStream(station.name, station.country, station.streamUrl)
                             }
                         }
+                    }
+
+                    else if (selectedTab == "Driving") {
+                        // Driving controls are rendered above.
                     }
 
                     // کتابخانه، علاقه مندی و جستجو
