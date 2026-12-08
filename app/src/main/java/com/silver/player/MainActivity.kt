@@ -899,7 +899,8 @@ fun SilverPlayerApp() {
                             Text(
                                 when (selectedTab) {
                                     "Library" -> "MY LIBRARY"
-                                    "Discover" -> "DISCOVER"\n                                    "Tools" -> "YOUR TOOLS"
+                                    "Discover" -> "DISCOVER"
+                                    "Tools" -> "YOUR TOOLS"
                                     "Favorites" -> "FAVORITES"
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
