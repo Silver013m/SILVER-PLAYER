@@ -14,6 +14,7 @@ class PlaybackService : MediaSessionService() {
     private var resumeAfterDeviceReconnect = false
     private var audioDeviceCallback: android.media.AudioDeviceCallback? = null
 
+    @OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
 
