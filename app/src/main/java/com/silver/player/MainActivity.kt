@@ -904,6 +904,7 @@ fun SilverPlayerApp() {
                                     "Radio" -> "INTERNET RADIO"
                                     "NowPlaying" -> "NOW PLAYING"
                                     "Driving" -> "DRIVING MODE"
+                                    "RoadTrip" -> "SILVER ROAD TRIP"
                                     "AiDJ" -> "SILVER AI DJ"
                                     "Queue" -> "PLAY QUEUE"
                                     "History" -> "LISTENING HISTORY"
@@ -931,6 +932,60 @@ fun SilverPlayerApp() {
                                 },
                                 color = Muted,
                                 fontSize = 13.sp
+                            )
+                        }
+                    }
+
+                    if (selectedTab == "RoadTrip") {
+                        item(key = "road_trip_screen") {
+                            RoadTripScreen(
+                                audioCount = audioTracks.size,
+                                onCreatePlaylist = { targetDurationMs ->
+                                    val player = controller
+                                    val usableTracks = audioTracks.filter { it.duration > 0L }
+                                    if (player == null) {
+                                        errorMessage = "Player is still connecting."
+                                    } else if (usableTracks.isEmpty()) {
+                                        errorMessage = "No playable songs were found in your library."
+                                    } else {
+                                        val chosen = mutableListOf<AudioTrack>()
+                                        var totalDuration = 0L
+                                        var cycles = 0
+                                        while (totalDuration < targetDurationMs && chosen.size < 2000 && cycles < 200) {
+                                            val cycle = usableTracks.shuffled()
+                                            cycle.forEach { track ->
+                                                if (totalDuration < targetDurationMs && chosen.size < 2000) {
+                                                    if (chosen.lastOrNull()?.id != track.id || cycle.size == 1) {
+                                                        chosen.add(track)
+                                                        totalDuration += track.duration
+                                                    }
+                                                }
+                                            }
+                                            cycles++
+                                        }
+                                        val roadItems = chosen.mapNotNull { track ->
+                                            trackIndexes[track.id]?.let { mediaItems.getOrNull(it) }
+                                        }
+                                        if (roadItems.isEmpty()) {
+                                            errorMessage = "Could not create the road trip playlist."
+                                        } else {
+                                            player.setShuffleModeEnabled(false)
+                                            player.repeatMode = Player.REPEAT_MODE_OFF
+                                            shuffleEnabled = false
+                                            repeatMode = Player.REPEAT_MODE_OFF
+                                            preferences.edit()
+                                                .putBoolean("shuffle_enabled", false)
+                                                .putInt("repeat_mode", Player.REPEAT_MODE_OFF)
+                                                .apply()
+                                            player.setMediaItems(roadItems, 0, C.TIME_UNSET)
+                                            player.prepare()
+                                            player.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
+                                            player.play()
+                                            errorMessage = ""
+                                            selectedTab = "NowPlaying"
+                                        }
+                                    }
+                                }
                             )
                         }
                     }
@@ -1140,6 +1195,22 @@ fun SilverPlayerApp() {
                         }
                         item(key = "home_for_you") {
                             ExploreCard(title = "Made for You", subtitle = "Personal recommendations from your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
+                        }
+                        item(key = "home_road_trip") {
+                            ExploreCard(
+                                title = "SILVER ROAD TRIP",
+                                subtitle = "Create a playlist for your drive duration",
+                                icon = Icons.Default.Route,
+                                color = Color(0xFF00E6B8),
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    selectedTab = "RoadTrip"
+                                    if (audioTracks.isEmpty()) {
+                                        if (hasAudioPermission(context)) refreshLibrary()
+                                        else permissionLauncher.launch(audioPermission())
+                                    }
+                                }
+                            )
                         }
                         item(key = "home_driving") {
                             ExploreCard(title = "Driving Mode", subtitle = "Large, distraction-reduced controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
