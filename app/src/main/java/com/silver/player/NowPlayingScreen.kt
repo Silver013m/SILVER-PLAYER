@@ -158,7 +158,9 @@ fun NowPlayingScreen(
                     )
             )
             if (artwork != null) {
-                Image(bitmap = artwork!!.asImageBitmap(), contentDescription = "Album artwork", modifier = Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(24.dp)), contentScale = ContentScale.Crop)
+                artwork?.let { albumArt ->
+                    Image(bitmap = albumArt.asImageBitmap(), contentDescription = "Album artwork", modifier = Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(24.dp)), contentScale = ContentScale.Crop)
+                }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
