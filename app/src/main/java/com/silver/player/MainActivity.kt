@@ -1199,7 +1199,7 @@ fun SilverPlayerApp() {
                         item(key = "tools_quick_access") {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("QUICK ACCESS", color = NeonBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                                ExploreCard(title = "Appearance & Themes", subtitle = "Choose one of four visual styles", icon = Icons.Default.Palette, color = activeTheme.accent, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
+                                ExploreCard(title = "Appearance & Themes", subtitle = "Choose from five visual styles", icon = Icons.Default.Palette, color = activeTheme.accent, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
                                 ExploreCard(title = "Smart Lyrics", subtitle = "Edit and save timed lyrics offline", icon = Icons.Default.Lyrics, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
                                 ExploreCard(title = "Dynamic Visualizer", subtitle = "Open animated playback visualization", icon = Icons.Default.GraphicEq, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Visualizer" })
                                 ExploreCard(title = "Car Dashboard", subtitle = "Large, simplified driving controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
