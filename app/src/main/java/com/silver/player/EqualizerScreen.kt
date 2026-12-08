@@ -33,7 +33,7 @@ fun EqualizerScreen(
     val bandCount = equalizer?.numberOfBands?.toInt() ?: 0
     val range = equalizer?.bandLevelRange
     var levels by remember(equalizer) {
-        mutableStateOf(
+        mutableStateOf<List<Float>>(
             if (equalizer != null && range != null) {
                 List(bandCount) { index -> equalizer.getBandLevel(index.toShort()).toFloat() }
             } else emptyList()
@@ -78,7 +78,7 @@ fun EqualizerScreen(
                     selected = selectedPreset == "Custom",
                     onClick = {
                         selectedPreset = "Custom"
-                        for (i in levels.indices) equalizer.setBandLevel(i.toShort(), 0)
+                        for (i in 0 until bandCount) equalizer.setBandLevel(i.toShort(), 0)
                         levels = List(bandCount) { 0f }
                     },
                     label = { Text("Flat") }
@@ -117,7 +117,7 @@ fun EqualizerScreen(
                         value = level,
                         onValueChange = { value ->
                             equalizer.setBandLevel(index.toShort(), value.toInt().toShort())
-                            levels = levels.toMutableList().also { it[index] = value }
+                            levels = levels.mapIndexed { bandIndex, oldValue -> if (bandIndex == index) value else oldValue }
                             selectedPreset = "Custom"
                         },
                         valueRange = range[0].toFloat()..range[1].toFloat(),
