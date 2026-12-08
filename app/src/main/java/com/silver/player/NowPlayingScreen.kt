@@ -3,6 +3,12 @@ package com.silver.player
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,9 +61,25 @@ fun NowPlayingScreen(
     }
     val context = LocalContext.current
     var artwork by remember(artworkUri) { mutableStateOf<Bitmap?>(null) }
+    var artworkAccent by remember(artworkUri) { mutableStateOf(Color(0xFFB44CFF)) }
+    val animatedAccent by animateColorAsState(
+        targetValue = artworkAccent,
+        animationSpec = tween(durationMillis = 900),
+        label = "artworkAccent"
+    )
+    val glowTransition = rememberInfiniteTransition(label = "coverGlow")
+    val glowScale by glowTransition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowScale"
+    )
 
     LaunchedEffect(artworkUri) {
-        artwork = if (artworkUri == null) null else withContext(Dispatchers.IO) {
+        val loaded = if (artworkUri == null) null else withContext(Dispatchers.IO) {
             try {
                 context.contentResolver.openInputStream(artworkUri)?.use {
                     BitmapFactory.decodeStream(it)
@@ -65,6 +87,17 @@ fun NowPlayingScreen(
             } catch (_: Exception) {
                 null
             }
+        }
+        artwork = loaded
+        if (loaded != null && loaded.width > 0 && loaded.height > 0) {
+            val sample = loaded.getPixel(loaded.width / 2, loaded.height / 2)
+            val sampledColor = Color(sample)
+            val brightness = (android.graphics.Color.red(sample) +
+                android.graphics.Color.green(sample) +
+                android.graphics.Color.blue(sample)) / 3
+            artworkAccent = if (brightness < 55) Color(0xFFB44CFF) else sampledColor
+        } else {
+            artworkAccent = Color(0xFFB44CFF)
         }
     }
 
@@ -89,10 +122,20 @@ fun NowPlayingScreen(
         Box(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).aspectRatio(1f)
                 .clip(RoundedCornerShape(30.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF43205F), Color(0xFF182B49), Color(0xFF101522))))
-                .border(1.dp, Color(0xFFB44CFF).copy(alpha = 0.45f), RoundedCornerShape(30.dp)),
+                .background(Brush.linearGradient(listOf(animatedAccent.copy(alpha = 0.48f), Color(0xFF182B49), Color(0xFF101522))))
+                .border(1.dp, animatedAccent.copy(alpha = 0.62f), RoundedCornerShape(30.dp)),
             contentAlignment = Alignment.Center
         ) {
+            Box(
+                modifier = Modifier.fillMaxSize(0.82f)
+                    .then(Modifier)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(animatedAccent.copy(alpha = if (playing) 0.38f else 0.20f), Color.Transparent)
+                        ),
+                        shape = CircleShape
+                    )
+            )
             if (artwork != null) {
                 Image(bitmap = artwork!!.asImageBitmap(), contentDescription = "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {
@@ -110,7 +153,7 @@ fun NowPlayingScreen(
             }
             if (playing) {
                 Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).clip(CircleShape).background(Color(0xCC101522)).padding(10.dp)) {
-                    Icon(Icons.Default.GraphicEq, contentDescription = "Playing", tint = Color(0xFF36CFFF), modifier = Modifier.size(22.dp))
+                    Icon(Icons.Default.GraphicEq, contentDescription = "Playing", tint = animatedAccent, modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -127,7 +170,7 @@ fun NowPlayingScreen(
             onValueChangeFinished = { onSeek(seekValue.toLong()) },
             valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
             enabled = duration > 0,
-            colors = SliderDefaults.colors(thumbColor = Color(0xFF36CFFF), activeTrackColor = Color(0xFFB44CFF), inactiveTrackColor = Color(0xFF494052))
+            colors = SliderDefaults.colors(thumbColor = animatedAccent, activeTrackColor = animatedAccent, inactiveTrackColor = Color(0xFF494052))
         )
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatDuration(position), color = Color(0xFF36CFFF), fontSize = 11.sp)
@@ -140,7 +183,7 @@ fun NowPlayingScreen(
                 Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(34.dp))
             }
             Spacer(Modifier.width(24.dp))
-            FilledIconButton(onClick = onPlayPause, modifier = Modifier.size(76.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFFB44CFF))) {
+            FilledIconButton(onClick = onPlayPause, modifier = Modifier.size(76.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = animatedAccent)) {
                 Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = "Play/Pause", tint = Color.White, modifier = Modifier.size(42.dp))
             }
             Spacer(Modifier.width(24.dp))
@@ -189,7 +232,7 @@ fun NowPlayingScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB44CFF).copy(alpha = 0.22f))
+            border = androidx.compose.foundation.BorderStroke(1.dp, animatedAccent.copy(alpha = 0.28f))
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
