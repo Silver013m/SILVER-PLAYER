@@ -4,6 +4,7 @@ package com.silver.player
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -181,6 +182,8 @@ fun SilverPlayerApp() {
     var controller by remember {
         mutableStateOf<MediaController?>(null)
     }
+
+    var volumeLevelingEnabled by remember { mutableStateOf(preferences.getBoolean("volume_leveling_enabled", false)) }
 
     var playing by remember {
         mutableStateOf(false)
@@ -900,6 +903,7 @@ fun SilverPlayerApp() {
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
                                     "NowPlaying" -> "NOW PLAYING"
+                                    "Driving" -> "DRIVING MODE"
                                     "AiDJ" -> "SILVER AI DJ"
                                     "Queue" -> "PLAY QUEUE"
                                     "History" -> "LISTENING HISTORY"
@@ -927,6 +931,20 @@ fun SilverPlayerApp() {
                                 },
                                 color = Muted,
                                 fontSize = 13.sp
+                            )
+                        }
+                    }
+
+                    if (selectedTab == "Driving") {
+                        item(key = "driving_mode_screen") {
+                            DrivingModeScreen(
+                                title = currentTitle,
+                                artist = currentArtist,
+                                playing = playing,
+                                onPlayPause = { controller?.let { if (it.isPlaying) it.pause() else it.play() } },
+                                onNext = { controller?.seekToNextMediaItem() },
+                                onPrevious = { controller?.seekToPreviousMediaItem() },
+                                onExit = { selectedTab = "Home" }
                             )
                         }
                     }
@@ -1122,6 +1140,20 @@ fun SilverPlayerApp() {
                         }
                         item(key = "home_for_you") {
                             ExploreCard(title = "Made for You", subtitle = "Personal recommendations from your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
+                        }
+                        item(key = "home_driving") {
+                            ExploreCard(title = "Driving Mode", subtitle = "Large, distraction-reduced controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
+                        }
+                        item(key = "home_volume_leveling") {
+                            ExploreCard(title = "Auto Volume Leveling", subtitle = if (volumeLevelingEnabled) "Enabled • soft loudness boost" else "Disabled • keep original output", icon = Icons.Default.VolumeUp, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = {
+                                volumeLevelingEnabled = !volumeLevelingEnabled
+                                preferences.edit().putBoolean("volume_leveling_enabled", volumeLevelingEnabled).apply()
+                            })
+                        }
+                        item(key = "home_widget_hint") {
+                            ExploreCard(title = "SILVER Home Widget", subtitle = "Add SILVER PLAYER from your phone's widget picker", icon = Icons.Default.Widgets, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = {
+                                context.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            })
                         }
                         item(key = "home_history") {
                             ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
