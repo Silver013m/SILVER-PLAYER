@@ -1,13 +1,22 @@
 package com.silver.player
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Stroke
+import androidx.compose.ui.graphics.drawscope.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,8 +43,14 @@ fun ThemePickerScreen(
     selectedTheme: String,
     onSelect: (String) -> Unit
 ) {
+    val selectedOption = silverThemes.firstOrNull { it.id == selectedTheme } ?: silverThemes.first()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("CHOOSE YOUR SILVER STYLE", color = Color(0xFF36CFFF), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(
+            "CHOOSE YOUR SILVER STYLE",
+            color = selectedOption.accent,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp
+        )
         silverThemes.forEach { theme ->
             val selected = selectedTheme == theme.id
             Card(
@@ -48,13 +63,24 @@ fun ThemePickerScreen(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = theme.background)
             ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(theme.name, color = if (theme.id == "light") Color(0xFF20232A) else Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text(
+                                theme.name,
+                                color = if (theme.id == "light") Color(0xFF20232A) else Color.White,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 17.sp
+                            )
                             Text(theme.description, color = theme.secondary, fontSize = 11.sp)
                         }
                         if (selected) Text("ACTIVE", color = theme.accent, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    }
+                    if (theme.id == "peugeot405") {
+                        Peugeot405ThemePreview()
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(theme.background, theme.accent, theme.secondary).forEach { color ->
@@ -65,5 +91,97 @@ fun ThemePickerScreen(
             }
         }
         Text("Your selection is saved on this device.", color = Color(0xFF9995AA), fontSize = 11.sp)
+    }
+}
+
+/** A lightweight vector-style side profile inspired by the original 1987–1997 Peugeot 405. */
+@Composable
+private fun Peugeot405ThemePreview() {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF243432), Color(0xFF111A1A), Color(0xFF0C1112))
+                    )
+                )
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Canvas(Modifier.fillMaxWidth().height(116.dp)) {
+                val sx = size.width / 360f
+                val sy = size.height / 120f
+                fun pt(x: Float, y: Float) = Offset(x * sx, y * sy)
+                fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Color, width: Float) {
+                    drawLine(color, pt(x1, y1), pt(x2, y2), strokeWidth = width * sx, cap = StrokeCap.Round)
+                }
+
+                // Ground and subtle showroom light.
+                drawLine(Color(0xFF6D8B80).copy(alpha = 0.55f), pt(18f, 101f), pt(342f, 101f), 1.2f * sx)
+                drawLine(Color(0xFFB7C7C2).copy(alpha = 0.13f), pt(44f, 108f), pt(318f, 108f), 0.8f * sx)
+
+                // The long, angular three-box silhouette: trunk, cabin, bonnet.
+                val body = Path().apply {
+                    moveTo(pt(24f, 83f).x, pt(24f, 83f).y)
+                    lineTo(pt(31f, 70f).x, pt(31f, 70f).y)
+                    lineTo(pt(66f, 66f).x, pt(66f, 66f).y)
+                    lineTo(pt(91f, 43f).x, pt(91f, 43f).y)
+                    lineTo(pt(112f, 31f).x, pt(112f, 31f).y)
+                    lineTo(pt(222f, 31f).x, pt(222f, 31f).y)
+                    lineTo(pt(250f, 58f).x, pt(250f, 58f).y)
+                    lineTo(pt(292f, 62f).x, pt(292f, 62f).y)
+                    lineTo(pt(328f, 73f).x, pt(328f, 73f).y)
+                    lineTo(pt(337f, 83f).x, pt(337f, 83f).y)
+                    lineTo(pt(334f, 91f).x, pt(334f, 91f).y)
+                    lineTo(pt(25f, 91f).x, pt(25f, 91f).y)
+                    close()
+                }
+                drawPath(body, Color(0xFFB9C5C2))
+                drawPath(body, Color(0xFFEDF2EF), style = Stroke(width = 1.1f * sx))
+
+                // Dark, sharply angled windows and the characteristic central pillar.
+                val glass = Path().apply {
+                    moveTo(pt(96f, 42f).x, pt(96f, 42f).y)
+                    lineTo(pt(115f, 34f).x, pt(115f, 34f).y)
+                    lineTo(pt(163f, 34f).x, pt(163f, 34f).y)
+                    lineTo(pt(163f, 59f).x, pt(163f, 59f).y)
+                    lineTo(pt(79f, 59f).x, pt(79f, 59f).y)
+                    close()
+                    moveTo(pt(169f, 34f).x, pt(169f, 34f).y)
+                    lineTo(pt(219f, 34f).x, pt(219f, 34f).y)
+                    lineTo(pt(242f, 59f).x, pt(242f, 59f).y)
+                    lineTo(pt(169f, 59f).x, pt(169f, 59f).y)
+                    close()
+                }
+                drawPath(glass, Color(0xFF182A2B))
+                line(166f, 34f, 166f, 60f, Color(0xFF63736F), 2f)
+                line(78f, 62f, 244f, 62f, Color(0xFF71827D), 0.8f)
+
+                // Door seams, handles, side trim and period-correct lamps.
+                line(164f, 62f, 164f, 87f, Color(0xFF596A66), 0.9f)
+                line(246f, 63f, 246f, 87f, Color(0xFF596A66), 0.9f)
+                line(180f, 69f, 194f, 69f, Color(0xFF53635F), 1.6f)
+                line(258f, 69f, 270f, 69f, Color(0xFF53635F), 1.6f)
+                drawRoundRect(Color(0xFFE7E6D7), topLeft = pt(326f, 72f), size = Size(8f * sx, 7f * sy), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f * sx))
+                drawRoundRect(Color(0xFFB65C4D), topLeft = pt(27f, 72f), size = Size(7f * sx, 6f * sy), cornerRadius = androidx.compose.ui.geometry.CornerRadius(1f * sx))
+                line(31f, 88f, 330f, 88f, Color(0xFF64736F), 1.1f)
+
+                // Wheels with silver alloy-style hubs.
+                listOf(91f, 278f).forEach { x ->
+                    drawCircle(Color(0xFF101516), 17f * sx, pt(x, 88f))
+                    drawCircle(Color(0xFF788783), 10.5f * sx, pt(x, 88f))
+                    drawCircle(Color(0xFFD8E0DC), 6f * sx, pt(x, 88f))
+                    drawCircle(Color(0xFF52625E), 2.2f * sx, pt(x, 88f))
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("PEUGEOT 405", color = Color(0xFFD5E0DB), fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 2.sp)
+            Text("1987 — 1997 • CLASSIC EDITION", color = Color(0xFF8DA69B), fontSize = 8.sp, letterSpacing = 0.7.sp)
+        }
     }
 }
