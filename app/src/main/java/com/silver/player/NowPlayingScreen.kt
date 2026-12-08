@@ -90,12 +90,26 @@ fun NowPlayingScreen(
         }
         artwork = loaded
         if (loaded != null && loaded.width > 0 && loaded.height > 0) {
-            val sample = loaded.getPixel(loaded.width / 2, loaded.height / 2)
-            val sampledColor = Color(sample)
-            val brightness = (android.graphics.Color.red(sample) +
-                android.graphics.Color.green(sample) +
-                android.graphics.Color.blue(sample)) / 3
-            artworkAccent = if (brightness < 55) Color(0xFFB44CFF) else sampledColor
+            val candidates = mutableListOf<Int>()
+            for (row in 1..5) {
+                for (column in 1..5) {
+                    val x = (loaded.width * column / 6).coerceIn(0, loaded.width - 1)
+                    val y = (loaded.height * row / 6).coerceIn(0, loaded.height - 1)
+                    candidates.add(loaded.getPixel(x, y))
+                }
+            }
+            val vivid = candidates.maxByOrNull { pixel ->
+                val hsv = FloatArray(3)
+                android.graphics.Color.colorToHSV(pixel, hsv)
+                hsv[1] * hsv[2]
+            }
+            val hsv = FloatArray(3)
+            if (vivid != null) android.graphics.Color.colorToHSV(vivid, hsv)
+            artworkAccent = if (vivid != null && hsv[1] > 0.18f && hsv[2] > 0.20f) {
+                Color(vivid)
+            } else {
+                Color(0xFFB44CFF)
+            }
         } else {
             artworkAccent = Color(0xFFB44CFF)
         }
@@ -137,7 +151,7 @@ fun NowPlayingScreen(
                     )
             )
             if (artwork != null) {
-                Image(bitmap = artwork!!.asImageBitmap(), contentDescription = "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Image(bitmap = artwork!!.asImageBitmap(), contentDescription = "Album artwork", modifier = Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(24.dp)), contentScale = ContentScale.Crop)
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
