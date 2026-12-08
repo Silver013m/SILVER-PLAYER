@@ -13,7 +13,11 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
 
-        player = ExoPlayer.Builder(this).build()
+        player = ExoPlayer.Builder(this).build().apply {
+            // Keep playlist transitions continuous instead of pausing at each track boundary.
+            setPauseAtEndOfMediaItems(false)
+            setHandleAudioBecomingNoisy(true)
+        }
 
         mediaSession = MediaSession.Builder(
             this,
