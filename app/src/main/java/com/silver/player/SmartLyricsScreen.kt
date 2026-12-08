@@ -15,13 +15,21 @@ import androidx.compose.ui.unit.sp
 data class LyricLine(val timeMs: Long, val text: String)
 
 fun parseLrc(content: String): List<LyricLine> {
-    val pattern = Regex("""\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\](.*)""")
+    // One lyric line may carry several timestamps, e.g. [00:12.00][00:15.50]Same words.
+    val timestampPattern = Regex("""\[(\d{2}):(\d{2})(?:[.:](\d{1,3}))?\]""")
     return content.lineSequence().flatMap { line ->
-        pattern.findAll(line).mapNotNull { match ->
-            val minutes = match.groupValues[1].toLongOrNull() ?: return@mapNotNull null
-            val seconds = match.groupValues[2].toLongOrNull() ?: return@mapNotNull null
-            val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
-            LyricLine((minutes * 60 + seconds) * 1000 + fraction, match.groupValues[4].trim())
+        val timestamps = timestampPattern.findAll(line).toList()
+        if (timestamps.isEmpty()) {
+            emptyList()
+        } else {
+            val lyricText = line.substring(timestamps.last().range.last + 1).trim()
+            timestamps.mapNotNull { match ->
+                val minutes = match.groupValues[1].toLongOrNull() ?: return@mapNotNull null
+                val seconds = match.groupValues[2].toLongOrNull() ?: return@mapNotNull null
+                if (seconds !in 0..59) return@mapNotNull null
+                val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
+                LyricLine((minutes * 60 + seconds) * 1000 + fraction, lyricText)
+            }
         }
     }.sortedBy { it.timeMs }.toList()
 }
