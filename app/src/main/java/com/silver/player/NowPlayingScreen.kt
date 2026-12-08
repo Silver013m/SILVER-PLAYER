@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -60,6 +61,10 @@ fun NowPlayingScreen(
         mutableFloatStateOf(position.toFloat().coerceIn(0f, duration.coerceAtLeast(1L).toFloat()))
     }
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+    val compactScreen = configuration.screenWidthDp < 360
+    val artworkMaxWidth = if (isLandscape) 300.dp else 420.dp
     var artwork by remember(artworkUri) { mutableStateOf<Bitmap?>(null) }
     var artworkAccent by remember(artworkUri) { mutableStateOf(Color(0xFFB44CFF)) }
     val animatedAccent by animateColorAsState(
@@ -116,7 +121,7 @@ fun NowPlayingScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = if (compactScreen) 10.dp else 18.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -134,7 +139,9 @@ fun NowPlayingScreen(
 
         Spacer(Modifier.height(20.dp))
         Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).aspectRatio(1f)
+            modifier = Modifier.widthIn(max = artworkMaxWidth).fillMaxWidth()
+                .padding(horizontal = if (compactScreen) 4.dp else 14.dp).aspectRatio(1f)
+                .align(Alignment.CenterHorizontally)
                 .clip(RoundedCornerShape(30.dp))
                 .background(Brush.linearGradient(listOf(animatedAccent.copy(alpha = 0.48f), Color(0xFF182B49), Color(0xFF101522))))
                 .border(1.dp, animatedAccent.copy(alpha = 0.62f), RoundedCornerShape(30.dp)),
@@ -175,7 +182,7 @@ fun NowPlayingScreen(
         Spacer(Modifier.height(12.dp))
         DynamicVisualizer(playing = playing, accent = animatedAccent)
         Spacer(Modifier.height(14.dp))
-        Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = Color.White, fontSize = if (compactScreen) 19.sp else 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(5.dp))
         Text(artist, color = Color(0xFFAAA5BA), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(24.dp))
