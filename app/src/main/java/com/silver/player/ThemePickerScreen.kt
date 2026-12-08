@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +35,7 @@ val silverThemes = listOf(
     SilverThemeOption("neon", "Neon Future", "Midnight • Cyan • Blue", Color(0xFF071525), Color(0xFF36CFFF), Color(0xFF658BFF)),
     SilverThemeOption("light", "Minimal Light", "Clean • White • Graphite", Color(0xFFF0F1F4), Color(0xFF303846), Color(0xFF697386)),
     SilverThemeOption("purple", "Luxury Purple", "Deep Purple • Silver", Color(0xFF170D20), Color(0xFFC77DFF), Color(0xFFC5C7D0)),
-    SilverThemeOption("peugeot405", "Peugeot 405", "Graphite • Silver • Classic Green", Color(0xFF10191A), Color(0xFFB7C7C2), Color(0xFF55776B))
+    SilverThemeOption("peugeot405", "Peugeot 405", "Metallic Red • Graphite • Silver", Color(0xFF16090B), Color(0xFFE53935), Color(0xFFC5C7D0))
 )
 
 @Composable
@@ -102,7 +103,7 @@ private fun Peugeot405ThemePreview() {
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF243432), Color(0xFF111A1A), Color(0xFF0C1112))
+                        listOf(Color(0xFF4A1115), Color(0xFF1D0B0D), Color(0xFF0C090A))
                     )
                 )
                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -135,8 +136,8 @@ private fun Peugeot405ThemePreview() {
                     lineTo(pt(25f, 91f).x, pt(25f, 91f).y)
                     close()
                 }
-                drawPath(body, Color(0xFFB9C5C2))
-                drawPath(body, Color(0xFFEDF2EF), style = Stroke(width = 1.1f * sx))
+                drawPath(body, Color(0xFFB51F2A))
+                drawPath(body, Color(0xFFFF8A80), style = Stroke(width = 1.1f * sx))
 
                 // Dark, sharply angled windows and the characteristic central pillar.
                 val glass = Path().apply {
@@ -152,18 +153,18 @@ private fun Peugeot405ThemePreview() {
                     lineTo(pt(169f, 59f).x, pt(169f, 59f).y)
                     close()
                 }
-                drawPath(glass, Color(0xFF182A2B))
-                line(166f, 34f, 166f, 60f, Color(0xFF63736F), 2f)
-                line(78f, 62f, 244f, 62f, Color(0xFF71827D), 0.8f)
+                drawPath(glass, Color(0xFF211416))
+                line(166f, 34f, 166f, 60f, Color(0xFF9B5559), 2f)
+                line(78f, 62f, 244f, 62f, Color(0xFF9A5A5D), 0.8f)
 
                 // Door seams, handles, side trim and period-correct lamps.
-                line(164f, 62f, 164f, 87f, Color(0xFF596A66), 0.9f)
+                line(164f, 62f, 164f, 87f, Color(0xFF74383D), 0.9f)
                 line(246f, 63f, 246f, 87f, Color(0xFF596A66), 0.9f)
-                line(180f, 69f, 194f, 69f, Color(0xFF53635F), 1.6f)
+                line(180f, 69f, 194f, 69f, Color(0xFF653136), 1.6f)
                 line(258f, 69f, 270f, 69f, Color(0xFF53635F), 1.6f)
                 drawRoundRect(Color(0xFFE7E6D7), topLeft = pt(326f, 72f), size = Size(8f * sx, 7f * sy), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f * sx))
                 drawRoundRect(Color(0xFFB65C4D), topLeft = pt(27f, 72f), size = Size(7f * sx, 6f * sy), cornerRadius = androidx.compose.ui.geometry.CornerRadius(1f * sx))
-                line(31f, 88f, 330f, 88f, Color(0xFF64736F), 1.1f)
+                line(31f, 88f, 330f, 88f, Color(0xFF8C454A), 1.1f)
 
                 // Wheels with silver alloy-style hubs.
                 listOf(91f, 278f).forEach { x ->
@@ -179,8 +180,8 @@ private fun Peugeot405ThemePreview() {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("PEUGEOT 405", color = Color(0xFFD5E0DB), fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 2.sp)
-            Text("1987 — 1997 • CLASSIC EDITION", color = Color(0xFF8DA69B), fontSize = 8.sp, letterSpacing = 0.7.sp)
+            Text("PEUGEOT 405", color = Color(0xFFFFDAD8), fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 2.sp)
+            Text("1987 — 1997 • CLASSIC EDITION", color = Color(0xFFE58B8B), fontSize = 8.sp, letterSpacing = 0.7.sp)
         }
     }
 }
