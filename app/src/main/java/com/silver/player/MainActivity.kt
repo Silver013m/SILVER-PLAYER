@@ -198,7 +198,21 @@ fun SilverPlayerApp() {
     var shuffleEnabled by remember { mutableStateOf(false) }
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var recentlyPlayedIds by remember { mutableStateOf<List<Long>>(preferences.getString("recently_played_ids", "")?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()) }
-    var playCounts by remember { mutableStateOf(preferences.getString("play_counts", "")?.split(",")?.mapNotNull { entry -> entry.split(":").takeIf { it.size == 2 }?.let { it[0].toLongOrNull()?.let { id -> id to (it[1].toIntOrNull() ?: 0) } } }?.toMap() ?: emptyMap()) }
+    var playCounts by remember {
+        mutableStateOf<Map<Long, Int>>(
+            preferences.getString("play_counts", "")
+                ?.split(",")
+                ?.mapNotNull { entry ->
+                    val parts = entry.split(":")
+                    if (parts.size == 2) {
+                        val trackId = parts[0].toLongOrNull()
+                        val count = parts[1].toIntOrNull()
+                        if (trackId != null && count != null) trackId to count else null
+                    } else null
+                }
+                ?.toMap() ?: emptyMap()
+        )
+    }
 
     var selectedTab by remember {
         mutableStateOf("Home")
