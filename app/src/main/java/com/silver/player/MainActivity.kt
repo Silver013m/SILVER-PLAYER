@@ -2,6 +2,7 @@
 package com.silver.player
 
 import android.content.ComponentName
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -46,73 +47,90 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun SilverPlayerApp() {
-
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    var controller by remember {
-        mutableStateOf<MediaController?>(null)
-    }
-
+    var controller by remember { mutableStateOf<MediaController?>(null) }
     var playing by remember { mutableStateOf(false) }
-    var currentTitle by remember {
-        mutableStateOf("No song selected")
-    }
-    var selectedTab by remember {
-        mutableStateOf("Home")
-    }
-    var errorMessage by remember {
-        mutableStateOf("")
-    }
-
+    var currentTitle by remember { mutableStateOf("No song selected") }
+    var selectedTab by remember { mutableStateOf("Home") }
+    var errorMessage by remember { mutableStateOf("") }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
+    var pendingUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
     val sessionToken = remember {
-        SessionToken(
-            context,
-            ComponentName(context, PlaybackService::class.java)
-        )
+        SessionToken(context, ComponentName(context, PlaybackService::class.java))
     }
 
     val controllerFuture = remember(sessionToken) {
-        MediaController.Builder(context, sessionToken)
-            .buildAsync()
+        MediaController.Builder(context, sessionToken).buildAsync()
     }
 
     LaunchedEffect(controllerFuture) {
-        controllerFuture.addListener(
-            {
-                try {
-                    controller = controllerFuture.get()
-                } catch (e: Exception) {
-                    errorMessage = "Playback service connection failed"
-                }
-            },
-            Runnable::run
-        )
+        controllerFuture.addListener({
+            try {
+                controller = controllerFuture.get()
+            } catch (e: Exception) {
+                errorMessage = "Playback service connection failed"
+            }
+        }, Runnable::run)
+    }
+
+    fun playSelectedFiles(uris: List<Uri>) {
+        val player = controller
+        if (player == null) {
+            pendingUris = uris
+            errorMessage = "Connecting to player..."
+            return
+        }
+
+        try {
+            val items = uris.mapIndexed { index, uri ->
+                MediaItem.Builder()
+                    .setUri(uri)
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(uri.lastPathSegment ?: "Track ${index + 1}")
+                            .build()
+                    )
+                    .build()
+            }
+
+            player.setMediaItems(items)
+            player.prepare()
+            player.play()
+            errorMessage = ""
+        } catch (e: Exception) {
+            errorMessage = "Could not load selected audio files"
+        }
+    }
+
+    LaunchedEffect(controller) {
+        if (controller != null && pendingUris.isNotEmpty()) {
+            val files = pendingUris
+            pendingUris = emptyList()
+            playSelectedFiles(files)
+        }
     }
 
     DisposableEffect(controller) {
         val player = controller
-
         val listener = object : Player.Listener {
-
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
             }
 
-            override fun onMediaItemTransition(
-                mediaItem: MediaItem?,
-                reason: Int
-            ) {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 currentTitle =
-                    mediaItem?.mediaMetadata?.title?.toString()
-                        ?: "Unknown song"
+                    mediaItem?.mediaMetadata?.title?.toString() ?: "Unknown song"
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                errorMessage = "Playback error: ${error.message ?: "Unknown error"}"
             }
         }
 
         player?.addListener(listener)
-
         onDispose {
             player?.removeListener(listener)
         }
@@ -121,61 +139,28 @@ fun SilverPlayerApp() {
     LaunchedEffect(controller) {
         while (true) {
             controller?.let { player ->
-                val playerDuration = player.duration
-
-                duration = if (playerDuration > 0) {
-                    playerDuration
-                } else {
-                    0L
-                }
-
+                duration = player.duration.takeIf { it > 0 } ?: 0L
                 position = player.currentPosition.coerceAtLeast(0L)
                 playing = player.isPlaying
             }
-
             delay(500)
         }
     }
 
     val audioPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris: List<Uri> ->
-
+    ) { uris ->
         if (uris.isNotEmpty()) {
-
-            try {
-                uris.forEach { uri ->
+            uris.forEach { uri ->
+                try {
                     context.contentResolver.takePersistableUriPermission(
                         uri,
-                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
+                } catch (_: Exception) {
                 }
-            } catch (_: Exception) {
             }
-
-            val mediaItems = uris.mapIndexed { index, uri ->
-
-                MediaItem.Builder()
-                    .setUri(uri)
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle(
-                                uri.lastPathSegment
-                                    ?: "Track ${index + 1}"
-                            )
-                            .build()
-                    )
-                    .build()
-            }
-
-            controller?.let { player ->
-                player.setMediaItems(mediaItems)
-                player.prepare()
-                player.play()
-                errorMessage = ""
-            } ?: run {
-                errorMessage = "Player is still connecting"
-            }
+            playSelectedFiles(uris)
         }
     }
 
@@ -184,18 +169,13 @@ fun SilverPlayerApp() {
             modifier = Modifier.fillMaxSize(),
             color = Background
         ) {
-
-            Column(
-                modifier = Modifier.fillMaxSize()
-            ) {
-
+            Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp)
                 ) {
-
                     Spacer(Modifier.height(24.dp))
 
                     Row(
@@ -211,7 +191,6 @@ fun SilverPlayerApp() {
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 3.sp
                             )
-
                             Text(
                                 "PLAYER",
                                 color = NeonBlue,
@@ -238,7 +217,6 @@ fun SilverPlayerApp() {
                         fontSize = 27.sp,
                         fontWeight = FontWeight.Bold
                     )
-
                     Text(
                         "Your world. Your sound.",
                         color = Muted,
@@ -252,10 +230,7 @@ fun SilverPlayerApp() {
                         onValueChange = {},
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
-                            Text(
-                                "Search songs, artists...",
-                                color = Muted
-                            )
+                            Text("Search songs, artists...", color = Muted)
                         },
                         leadingIcon = {
                             Icon(
@@ -306,9 +281,7 @@ fun SilverPlayerApp() {
                         icon = Icons.Default.Cloud,
                         color = NeonBlue,
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            selectedTab = "Online"
-                        }
+                        onClick = { selectedTab = "Online" }
                     )
 
                     Spacer(Modifier.height(14.dp))
@@ -319,9 +292,7 @@ fun SilverPlayerApp() {
                         icon = Icons.Default.Radio,
                         color = Color(0xFF00E6B8),
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            selectedTab = "Radio"
-                        }
+                        onClick = { selectedTab = "Radio" }
                     )
 
                     Spacer(Modifier.height(28.dp))
@@ -340,17 +311,8 @@ fun SilverPlayerApp() {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        PlaylistCard(
-                            "Favorites",
-                            NeonPurple,
-                            Modifier.weight(1f)
-                        )
-
-                        PlaylistCard(
-                            "Chill Mix",
-                            NeonBlue,
-                            Modifier.weight(1f)
-                        )
+                        PlaylistCard("Favorites", NeonPurple, Modifier.weight(1f))
+                        PlaylistCard("Chill Mix", NeonBlue, Modifier.weight(1f))
                     }
 
                     if (errorMessage.isNotEmpty()) {
@@ -372,29 +334,18 @@ fun SilverPlayerApp() {
                     duration = duration,
                     onPlay = {
                         controller?.let {
-                            if (it.isPlaying) {
-                                it.pause()
-                            } else {
-                                it.play()
-                            }
+                            if (it.isPlaying) it.pause() else it.play()
                         }
                     },
-                    onNext = {
-                        controller?.seekToNextMediaItem()
-                    },
-                    onPrevious = {
-                        controller?.seekToPreviousMediaItem()
-                    },
-                    onSeek = { newPosition ->
-                        controller?.seekTo(newPosition)
-                    }
+                    onNext = { controller?.seekToNextMediaItem() },
+                    onPrevious = { controller?.seekToPreviousMediaItem() },
+                    onSeek = { controller?.seekTo(it) }
                 )
 
                 NavigationBar(
                     containerColor = Color(0xFF10101D),
                     contentColor = Color.White
                 ) {
-
                     val tabs = listOf(
                         Triple("Home", Icons.Default.Home, "Home"),
                         Triple("Search", Icons.Default.Search, "Search"),
@@ -403,22 +354,16 @@ fun SilverPlayerApp() {
                     )
 
                     tabs.forEach { (label, icon, key) ->
-
                         NavigationBarItem(
                             selected = selectedTab == key,
                             onClick = {
                                 selectedTab = key
-
                                 if (key == "Library") {
                                     audioPicker.launch(arrayOf("audio/*"))
                                 }
                             },
-                            icon = {
-                                Icon(icon, contentDescription = label)
-                            },
-                            label = {
-                                Text(label, fontSize = 10.sp)
-                            },
+                            icon = { Icon(icon, contentDescription = label) },
+                            label = { Text(label, fontSize = 10.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = NeonBlue,
                                 selectedTextColor = NeonBlue,
@@ -448,13 +393,8 @@ fun ExploreCard(
             .height(105.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF171522)
-        ),
-        border = BorderStroke(
-            1.dp,
-            color.copy(alpha = 0.35f)
-        )
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier
@@ -462,16 +402,13 @@ fun ExploreCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             Icon(
                 icon,
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier.size(32.dp)
             )
-
             Spacer(Modifier.width(16.dp))
-
             Column {
                 Text(
                     title,
@@ -479,12 +416,7 @@ fun ExploreCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
-
-                Text(
-                    subtitle,
-                    color = Muted,
-                    fontSize = 11.sp
-                )
+                Text(subtitle, color = Muted, fontSize = 11.sp)
             }
         }
     }
@@ -497,7 +429,6 @@ fun PlaylistCard(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -521,21 +452,14 @@ fun PlaylistCard(
                 modifier = Modifier.size(45.dp)
             )
         }
-
         Spacer(Modifier.height(9.dp))
-
         Text(
             title,
             color = Color.White,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp
         )
-
-        Text(
-            "Your collection",
-            color = Muted,
-            fontSize = 10.sp
-        )
+        Text("Your collection", color = Muted, fontSize = 10.sp)
     }
 }
 
@@ -550,12 +474,10 @@ fun MiniPlayer(
     onPrevious: () -> Unit,
     onSeek: (Long) -> Unit
 ) {
-
     var dragging by remember { mutableStateOf(false) }
     var draggingPosition by remember { mutableFloatStateOf(0f) }
 
     val maxDuration = duration.coerceAtLeast(1L).toFloat()
-
     val sliderPosition = if (dragging) {
         draggingPosition
     } else {
@@ -569,10 +491,7 @@ fun MiniPlayer(
             .clip(RoundedCornerShape(18.dp))
             .background(
                 Brush.horizontalGradient(
-                    listOf(
-                        Color(0xFF251438),
-                        Color(0xFF142033)
-                    )
+                    listOf(Color(0xFF251438), Color(0xFF142033))
                 )
             )
             .border(
@@ -582,23 +501,14 @@ fun MiniPlayer(
             )
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Default.MusicNote,
                 contentDescription = null,
                 tint = NeonPurple,
-                modifier = Modifier
-                    .padding(end = 10.dp)
-                    .size(27.dp)
+                modifier = Modifier.padding(end = 10.dp).size(27.dp)
             )
-
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
                     color = Color.White,
@@ -606,51 +516,36 @@ fun MiniPlayer(
                     fontSize = 12.sp,
                     maxLines = 1
                 )
-
                 Text(
                     if (playing) "Now playing" else "Ready to play",
                     color = Muted,
                     fontSize = 10.sp
                 )
             }
-
             IconButton(onClick = onPrevious) {
-                Icon(
-                    Icons.Default.SkipPrevious,
-                    contentDescription = "Previous",
-                    tint = Color.White
-                )
+                Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = Color.White)
             }
-
             IconButton(onClick = onPlay) {
                 Icon(
-                    if (playing) Icons.Default.Pause
-                    else Icons.Default.PlayArrow,
+                    if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = "Play or Pause",
                     tint = NeonBlue,
                     modifier = Modifier.size(30.dp)
                 )
             }
-
             IconButton(onClick = onNext) {
-                Icon(
-                    Icons.Default.SkipNext,
-                    contentDescription = "Next",
-                    tint = Color.White
-                )
+                Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = Color.White)
             }
         }
 
         Slider(
             value = sliderPosition,
-            onValueChange = { value ->
+            onValueChange = {
                 dragging = true
-                draggingPosition = value
-                onSeek(value.toLong())
+                draggingPosition = it
+                onSeek(it.toLong())
             },
-            onValueChangeFinished = {
-                dragging = false
-            },
+            onValueChangeFinished = { dragging = false },
             valueRange = 0f..maxDuration,
             enabled = duration > 0,
             colors = SliderDefaults.colors(
@@ -658,26 +553,15 @@ fun MiniPlayer(
                 activeTrackColor = NeonPurple,
                 inactiveTrackColor = Color(0xFF494052)
             ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(25.dp)
+            modifier = Modifier.fillMaxWidth().height(25.dp)
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                formatDuration(position),
-                color = NeonBlue,
-                fontSize = 10.sp
-            )
-
-            Text(
-                formatDuration(duration),
-                color = Muted,
-                fontSize = 10.sp
-            )
+            Text(formatDuration(position), color = NeonBlue, fontSize = 10.sp)
+            Text(formatDuration(duration), color = Muted, fontSize = 10.sp)
         }
     }
 }
