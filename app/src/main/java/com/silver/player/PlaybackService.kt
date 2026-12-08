@@ -35,7 +35,7 @@ class PlaybackService : MediaSessionService() {
                 loudnessEnhancer = if (enabled && player.audioSessionId != 0) {
                     android.media.audiofx.LoudnessEnhancer(player.audioSessionId).apply {
                         setTargetGain(500)
-                        enabled = true
+                        setEnabled(true)
                     }
                 } else null
             } catch (_: Exception) {
