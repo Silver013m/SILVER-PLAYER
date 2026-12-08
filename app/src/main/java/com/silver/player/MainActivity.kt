@@ -197,7 +197,7 @@ fun SilverPlayerApp() {
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
     var shuffleEnabled by remember { mutableStateOf(false) }
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
-    var recentlyPlayedIds by remember { mutableStateOf(preferences.getString("recently_played_ids", "")?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()) }
+    var recentlyPlayedIds by remember { mutableStateOf<List<Long>>(preferences.getString("recently_played_ids", "")?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()) }
 
     var selectedTab by remember {
         mutableStateOf("Home")
