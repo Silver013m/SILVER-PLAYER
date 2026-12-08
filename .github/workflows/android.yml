@@ -46,6 +46,17 @@ jobs:
         run: gradle --no-daemon lintDebug --stacktrace
 
       - name: Run unit tests
+        if: always()
         run: gradle --no-daemon testDebugUnitTest --stacktrace
+
+      - name: Preserve lint diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SILVER-PLAYER-LINT-REPORT
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if-no-files-found: ignore
 
       # APK artifacts are intentionally not uploaded while the project is under audit.
