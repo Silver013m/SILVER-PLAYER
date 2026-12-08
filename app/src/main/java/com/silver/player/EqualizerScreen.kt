@@ -22,12 +22,22 @@ fun EqualizerScreen(
     onBack: () -> Unit
 ) {
     val equalizer = remember(audioSessionId) {
-        if (audioSessionId > 0) {
-            runCatching { Equalizer(0, audioSessionId).apply { enabled = true } }.getOrNull()
-        } else null
+        if (audioSessionId > 0) runCatching { Equalizer(0, audioSessionId) }.getOrNull() else null
     }
     DisposableEffect(equalizer) {
         onDispose { runCatching { equalizer?.release() } }
+    }
+    var isEnabled by remember(equalizer) {
+        mutableStateOf(runCatching { equalizer?.enabled == true }.getOrDefault(false))
+    }
+    var equalizerError by remember(equalizer) { mutableStateOf("") }
+    LaunchedEffect(equalizer) {
+        if (equalizer != null) {
+            runCatching {
+                equalizer.enabled = true
+                isEnabled = equalizer.enabled
+            }.onFailure { equalizerError = it.message ?: "Could not enable the equalizer." }
+        }
     }
 
     val bandCount = equalizer?.numberOfBands?.toInt() ?: 0
@@ -68,6 +78,33 @@ fun EqualizerScreen(
                 color = Color(0xFFFFB86B)
             )
         } else {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("EQUALIZER POWER", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (isEnabled) "Audio effects are enabled" else "Audio effects are turned off",
+                        color = if (isEnabled) Color(0xFF36CFFF) else Color(0xFFFFB86B),
+                        fontSize = 12.sp
+                    )
+                }
+                Switch(
+                    checked = isEnabled,
+                    onCheckedChange = { checked ->
+                        runCatching {
+                            equalizer.enabled = checked
+                            isEnabled = equalizer.enabled
+                            equalizerError = ""
+                        }.onFailure {
+                            equalizerError = it.message ?: "The device could not change equalizer power."
+                        }
+                    }
+                )
+            }
+            if (equalizerError.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(equalizerError, color = Color(0xFFFFB86B), fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(16.dp))
             Text("PRESETS", color = Color(0xFF36CFFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Row(
