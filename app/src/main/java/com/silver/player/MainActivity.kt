@@ -1113,7 +1113,9 @@ fun SilverPlayerApp() {
                                     preferences.edit().putFloat("playback_speed", speed).apply()
                                     controller?.setPlaybackParameters(PlaybackParameters(speed, 1f))
                                 },
-                                onSleepTimer = { showSleepTimer = true }
+                                onSleepTimer = { showSleepTimer = true },
+                                themeAccent = activeTheme.accent,
+                                isLightTheme = activeTheme.id == "light"
                             )
                         }
                     }
