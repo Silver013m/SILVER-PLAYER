@@ -53,7 +53,7 @@ fun VisualizerScreen(
         if (audioSessionId > 0 && hasPermission && playing) {
             try {
                 val visualizer = Visualizer(audioSessionId)
-                visualizer.captureSize = visualizer.captureSizeRange[1]
+                visualizer.captureSize = Visualizer.getCaptureSizeRange()[1]
                 visualizer.setDataCaptureListener(
                     object : Visualizer.OnDataCaptureListener {
                         override fun onWaveFormDataCapture(
