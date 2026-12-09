@@ -1073,6 +1073,7 @@ fun SilverPlayerApp() {
                                 title = currentTitle,
                                 artist = currentArtist,
                                 playing = playing,
+                                accent = activeTheme.accent,
                                 onPlayPause = { controller?.let { if (it.isPlaying) it.pause() else it.play() } },
                                 onNext = { controller?.seekToNextMediaItem() },
                                 onPrevious = { controller?.seekToPreviousMediaItem() },
