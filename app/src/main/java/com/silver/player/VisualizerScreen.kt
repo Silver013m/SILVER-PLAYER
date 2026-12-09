@@ -14,7 +14,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun VisualizerScreen(playing: Boolean, accent: Color) {
+fun VisualizerScreen(
+    playing: Boolean,
+    accent: Color,
+    themeBackground: Color = Color(0xFF171522),
+    primaryText: Color = Color.White,
+    secondaryText: Color = Color(0xFF9995AA)
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -22,18 +28,18 @@ fun VisualizerScreen(playing: Boolean, accent: Color) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522))
+            colors = CardDefaults.cardColors(containerColor = themeBackground.copy(alpha = 0.94f))
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Text("SILVER VISUALIZER", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Text("SILVER VISUALIZER", color = primaryText, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Text(if (playing) "VISUALIZER ACTIVE" else "PLAY A SONG TO START", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
                 DynamicVisualizer(playing = playing, accent = accent, modifier = Modifier.height(110.dp))
             }
         }
-        Text("The lightweight animated visualizer responds to playback state. Live audio-frequency analysis is not enabled in this build.", color = Color(0xFF9995AA), fontSize = 12.sp)
+        Text("The lightweight animated visualizer responds to playback state. Live audio-frequency analysis is not enabled in this build.", color = secondaryText, fontSize = 12.sp)
     }
 }
