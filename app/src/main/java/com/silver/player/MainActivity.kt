@@ -65,6 +65,7 @@ data class AudioTrack(
     val artworkUri: Uri?
 )
 
+@androidx.media3.common.util.UnstableApi
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
