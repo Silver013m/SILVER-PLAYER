@@ -38,42 +38,50 @@ fun parseLrc(content: String): List<LyricLine> {
 fun SmartLyricsScreen(
     currentPositionMs: Long,
     savedLyrics: String,
-    onSaveLyrics: (String) -> Unit
+    onSaveLyrics: (String) -> Unit,
+    accent: Color = accent,
+    isLightTheme: Boolean = false
 ) {
+    val primaryText = if (isLightTheme) Color(0xFF20232A) else Color.White
+    val secondaryText = if (isLightTheme) Color(0xFF626B78) else secondaryText
+    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
+    val fieldSurface = if (isLightTheme) Color(0xFFF7F8FA) else Color(0xFF171522)
     var draft by remember(savedLyrics) { mutableStateOf(savedLyrics) }
     val lines = remember(savedLyrics) { parseLrc(savedLyrics) }
     val activeIndex = lines.indexOfLast { it.timeMs <= currentPositionMs }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+            colors = CardDefaults.cardColors(containerColor = cardSurface),
             shape = RoundedCornerShape(20.dp)
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("SMART LYRICS", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                Text("Paste or edit an LRC timed-lyrics file. Lines follow the current playback position and remain available offline.", color = Color(0xFF9995AA), fontSize = 11.sp)
+                Text("SMART LYRICS", color = primaryText, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Text("Paste or edit an LRC timed-lyrics file. Lines follow the current playback position and remain available offline.", color = secondaryText, fontSize = 11.sp)
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp, max = 250.dp),
-                    placeholder = { Text("[00:12.00]Your lyrics line") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp, max = 250.dp).then(Modifier),
+                    placeholder = { Text("[00:12.00]Your lyrics line", color = secondaryText) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF36CFFF),
+                        focusedTextColor = primaryText,
+                        unfocusedTextColor = primaryText,
+                        focusedContainerColor = fieldSurface,
+                        unfocusedContainerColor = fieldSurface,
+                        focusedBorderColor = accent,
                         unfocusedBorderColor = Color(0xFF494052)
                     )
                 )
                 Button(
                     onClick = { onSaveLyrics(draft) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB44CFF))
+                    colors = ButtonDefaults.buttonColors(containerColor = accent)
                 ) { Text("SAVE OFFLINE LYRICS") }
             }
         }
         if (lines.isEmpty()) {
-            Text("No timed lyrics saved yet. Add LRC text above to enable synchronized lyrics.", color = Color(0xFF9995AA), fontSize = 12.sp)
+            Text("No timed lyrics saved yet. Add LRC text above to enable synchronized lyrics.", color = secondaryText, fontSize = 12.sp)
         } else {
-            Text("LIVE LYRICS • ${lines.size} LINES", color = Color(0xFF36CFFF), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("LIVE LYRICS • ${lines.size} LINES", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -82,7 +90,7 @@ fun SmartLyricsScreen(
                     Text(
                         line.text,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 10.dp),
-                        color = if (index == activeIndex) Color(0xFFFFC857) else Color(0xFF9995AA),
+                        color = if (index == activeIndex) Color(0xFFFFC857) else secondaryText,
                         fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Normal,
                         fontSize = if (index == activeIndex) 17.sp else 13.sp
                     )
