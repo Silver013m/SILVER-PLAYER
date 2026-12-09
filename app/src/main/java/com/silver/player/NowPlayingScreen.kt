@@ -35,6 +35,28 @@ import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private fun loadAlbumArtwork(context: android.content.Context, uri: Uri): Bitmap? {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    try {
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        val largestDimension = maxOf(bounds.outWidth, bounds.outHeight)
+        var sampleSize = 1
+        while (largestDimension / sampleSize > 512) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    } catch (_: Exception) {
+        return null
+    }
+}
+
 @Composable
 fun NowPlayingScreen(
     title: String,
@@ -83,15 +105,16 @@ fun NowPlayingScreen(
         label = "glowScale"
     )
 
+    DisposableEffect(artwork) {
+        val displayedBitmap = artwork
+        onDispose {
+            displayedBitmap?.recycle()
+        }
+    }
+
     LaunchedEffect(artworkUri) {
         val loaded = if (artworkUri == null) null else withContext(Dispatchers.IO) {
-            try {
-                context.contentResolver.openInputStream(artworkUri)?.use {
-                    BitmapFactory.decodeStream(it)
-                }
-            } catch (_: Exception) {
-                null
-            }
+            loadAlbumArtwork(context, artworkUri)
         }
         artwork = loaded
         if (loaded != null && loaded.width > 0 && loaded.height > 0) {
