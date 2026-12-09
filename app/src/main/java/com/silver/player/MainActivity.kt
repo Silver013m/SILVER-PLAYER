@@ -292,6 +292,12 @@ fun SilverPlayerApp() {
         ).buildAsync()
     }
 
+    DisposableEffect(controllerFuture) {
+        onDispose {
+            MediaController.releaseFuture(controllerFuture)
+        }
+    }
+
     // ساخت فهرست پخش فقط هنگام تغییر کتابخانه
 
     val mediaItems = remember(audioTracks) {
