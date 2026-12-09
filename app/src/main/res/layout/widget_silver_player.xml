@@ -7,6 +7,7 @@
     android:gravity="center_vertical"
     android:padding="16dp"
     android:background="#171522">
+
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -14,11 +15,22 @@
         android:textColor="#36CFFF"
         android:textStyle="bold"
         android:textSize="18sp" />
+
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="Tap to open your music"
+        android:layout_marginTop="4dp"
+        android:text="Your music, one tap away"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
+
+    <Button
+        android:id="@+id/silver_widget_play_pause"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="#36CFFF"
+        android:text="PLAY / PAUSE"
+        android:textColor="#080812"
+        android:textStyle="bold" />
 </LinearLayout>
