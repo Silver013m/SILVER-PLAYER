@@ -50,11 +50,11 @@ jobs:
         run: gradle --no-daemon lintDebug --stacktrace
 
       - name: Run unit tests
-        if: always()
+        if: ${{ !cancelled() }}
         run: gradle --no-daemon testDebugUnitTest --stacktrace
 
       - name: Preserve lint diagnostics
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: SILVER-PLAYER-LINT-REPORT
