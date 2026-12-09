@@ -39,11 +39,11 @@ fun SmartLyricsScreen(
     currentPositionMs: Long,
     savedLyrics: String,
     onSaveLyrics: (String) -> Unit,
-    accent: Color = accent,
+    accent: Color = Color(0xFF36CFFF),
     isLightTheme: Boolean = false
 ) {
     val primaryText = if (isLightTheme) Color(0xFF20232A) else Color.White
-    val secondaryText = if (isLightTheme) Color(0xFF626B78) else secondaryText
+    val secondaryText = if (isLightTheme) Color(0xFF626B78) else Color(0xFF9995AA)
     val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
     val fieldSurface = if (isLightTheme) Color(0xFFF7F8FA) else Color(0xFF171522)
     var draft by remember(savedLyrics) { mutableStateOf(savedLyrics) }
@@ -60,7 +60,7 @@ fun SmartLyricsScreen(
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp, max = 250.dp).then(Modifier),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp, max = 250.dp),
                     placeholder = { Text("[00:12.00]Your lyrics line", color = secondaryText) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = primaryText,
@@ -68,7 +68,7 @@ fun SmartLyricsScreen(
                         focusedContainerColor = fieldSurface,
                         unfocusedContainerColor = fieldSurface,
                         focusedBorderColor = accent,
-                        unfocusedBorderColor = Color(0xFF494052)
+                        unfocusedBorderColor = if (isLightTheme) Color(0xFFB8C0CC) else Color(0xFF494052)
                     )
                 )
                 Button(
@@ -90,7 +90,7 @@ fun SmartLyricsScreen(
                     Text(
                         line.text,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 10.dp),
-                        color = if (index == activeIndex) Color(0xFFFFC857) else secondaryText,
+                        color = if (index == activeIndex) accent else secondaryText,
                         fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Normal,
                         fontSize = if (index == activeIndex) 17.sp else 13.sp
                     )
