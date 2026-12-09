@@ -1050,7 +1050,13 @@ fun SilverPlayerApp() {
 
                     if (selectedTab == "Visualizer") {
                         item(key = "dynamic_visualizer_screen") {
-                            VisualizerScreen(playing = playing, accent = activeTheme.accent)
+                            VisualizerScreen(
+                                playing = playing,
+                                accent = activeTheme.accent,
+                                themeBackground = activeTheme.background,
+                                primaryText = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                secondaryText = activeTheme.secondary
+                            )
                         }
                     }
 
@@ -1061,6 +1067,7 @@ fun SilverPlayerApp() {
                                 savedLyrics = savedLyrics,
                                 accent = activeTheme.accent,
                                 isLightTheme = activeTheme.id == "light",
+                                themeBackground = activeTheme.background,
                                 onSaveLyrics = {
                                     savedLyrics = it
                                     preferences.edit().putString("saved_lrc_lyrics", it).apply()
@@ -1079,7 +1086,10 @@ fun SilverPlayerApp() {
                                 onPlayPause = { controller?.let { if (it.isPlaying) it.pause() else it.play() } },
                                 onNext = { controller?.seekToNextMediaItem() },
                                 onPrevious = { controller?.seekToPreviousMediaItem() },
-                                onExit = { selectedTab = "Home" }
+                                onExit = { selectedTab = "Home" },
+                                themeBackground = activeTheme.background,
+                                primaryText = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                secondaryText = activeTheme.secondary
                             )
                         }
                     }
@@ -1115,7 +1125,8 @@ fun SilverPlayerApp() {
                                 },
                                 onSleepTimer = { showSleepTimer = true },
                                 themeAccent = activeTheme.accent,
-                                isLightTheme = activeTheme.id == "light"
+                                isLightTheme = activeTheme.id == "light",
+                                themeBackground = activeTheme.background
                             )
                         }
                     }
