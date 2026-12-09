@@ -33,18 +33,21 @@ fun DynamicVisualizer(
             val high = 0.35f + ((index * 7) % 10) * 0.055f
             val animatedHeight by transition.animateFloat(
                 initialValue = low,
-                targetValue = high,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 380 + (index % 7) * 90, delayMillis = index * 19),
-                    repeatMode = RepeatMode.Reverse
-                ),
+                targetValue = if (playing) high else low,
+                animationSpec = if (playing) {
+                    infiniteRepeatable(
+                        animation = tween(durationMillis = 380 + (index % 7) * 90, delayMillis = index * 19),
+                        repeatMode = RepeatMode.Reverse
+                    )
+                } else {
+                    tween(durationMillis = 0)
+                },
                 label = "visualizerBar$index"
             )
-            val height = if (playing) animatedHeight else 0.10f
             Box(
                 Modifier.padding(horizontal = 2.dp)
                     .width(5.dp)
-                    .height((height * 46f).dp)
+                    .height((animatedHeight * 46f).dp)
                     .background(
                         Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)),
                         RoundedCornerShape(5.dp)
