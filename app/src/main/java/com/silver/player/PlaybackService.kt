@@ -1,6 +1,6 @@
+
 package com.silver.player
 
-import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -26,46 +26,37 @@ class PlaybackService : MediaSessionService() {
     private var crossfadeLastTickMs = 0L
     private var crossfadeOriginalVolume = 1f
     private var crossfadePrimaryTransitioned = false
-    private var visualizerAudioSessionId = 0
     private var crossfadeListener: Player.Listener? = null
     private var loudnessEnhancer: android.media.audiofx.LoudnessEnhancer? = null
     private var volumePreferenceListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var resumeAfterDeviceReconnect = false
     private var audioDeviceCallback: android.media.AudioDeviceCallback? = null
 
-    private val crossfadeMonitor = object : Runnable {
-        override fun run() {
-            updateCrossfade()
-            mainHandler.postDelayed(this, 50L)
-        }
-    }
-
     override fun onCreate() {
         super.onCreate()
 
-        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-        visualizerAudioSessionId = audioManager.generateAudioSessionId().takeIf { it > 0 } ?: 0
-
         player = ExoPlayer.Builder(this).build().apply {
+            // Keep playlist transitions continuous instead of pausing at each track boundary.
             setPauseAtEndOfMediaItems(false)
             setHandleAudioBecomingNoisy(true)
-            if (visualizerAudioSessionId > 0) setAudioSessionId(visualizerAudioSessionId)
         }
 
-        crossfadePlayer = ExoPlayer.Builder(this).build().apply {
-            volume = 0f
-            setHandleAudioBecomingNoisy(false)
-        }
+        crossfadePlayer = ExoPlayer.Builder(this)
+            .setHandleAudioBecomingNoisy(false)
+            .build().apply { volume = 0f }
 
         val prefs = getSharedPreferences("silver_player_preferences", MODE_PRIVATE)
-        prefs.edit().putInt("visualizer_audio_session_id", visualizerAudioSessionId).apply()
         crossfadeEnabled = prefs.getBoolean("crossfade_enabled", true)
+        prefs.edit().putInt("visualizer_audio_session_id", player.audioSessionId).apply()
 
         crossfadeListener = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (!crossfadeActive) return
                 val transitionedUri = mediaItem?.localConfiguration?.uri
-                if (transitionedUri == crossfadeTargetUri) {
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
+                    transitionedUri == crossfadeTargetUri &&
+                    crossfadePlayer.playbackState == Player.STATE_READY
+                ) {
                     crossfadePrimaryTransitioned = true
                 } else {
                     cancelCrossfade(restorePrimaryVolume = true)
@@ -89,7 +80,10 @@ class PlaybackService : MediaSessionService() {
         player.addListener(crossfadeListener!!)
         mainHandler.post(crossfadeMonitor)
 
-        mediaSession = MediaSession.Builder(this, player).build()
+        mediaSession = MediaSession.Builder(
+            this,
+            player
+        ).build()
 
         fun applyVolumeLeveling(enabled: Boolean) {
             try {
@@ -118,9 +112,12 @@ class PlaybackService : MediaSessionService() {
         player.addListener(object : androidx.media3.common.Player.Listener {
             @androidx.media3.common.util.UnstableApi
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                prefs.edit().putInt("visualizer_audio_session_id", audioSessionId).apply()
                 applyVolumeLeveling(prefs.getBoolean("volume_leveling_enabled", false))
             }
         })
+        // Apply the effect immediately as well, in case the session ID was created
+        // before this listener was registered.
         applyVolumeLeveling(prefs.getBoolean("volume_leveling_enabled", false))
 
         audioDeviceCallback = object : android.media.AudioDeviceCallback() {
@@ -139,8 +136,8 @@ class PlaybackService : MediaSessionService() {
                 }
             }
         }
-        (getSystemService(AUDIO_SERVICE) as AudioManager)
-            .registerAudioDeviceCallback(audioDeviceCallback, Handler(mainLooper))
+        (getSystemService(AUDIO_SERVICE) as android.media.AudioManager)
+            .registerAudioDeviceCallback(audioDeviceCallback, android.os.Handler(mainLooper))
     }
 
     private fun updateCrossfade() {
@@ -180,12 +177,12 @@ class PlaybackService : MediaSessionService() {
         }
 
         if (!player.isPlaying) {
-            if (crossfadePlayer.isPlaying) crossfadePlayer.pause()
+            crossfadePlayer.pause()
             crossfadeLastTickMs = 0L
             return
         }
-
         if (crossfadePlayer.playbackState != Player.STATE_READY) {
+            if (crossfadePrimaryTransitioned) cancelCrossfade(restorePrimaryVolume = true)
             crossfadeLastTickMs = 0L
             return
         }
@@ -234,7 +231,11 @@ class PlaybackService : MediaSessionService() {
         crossfadePrimaryTransitioned = false
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onGetSession(
+        controllerInfo: MediaSession.ControllerInfo
+    ): MediaSession? {
+        return mediaSession
+    }
 
     private fun isHeadsetOrBluetooth(type: Int): Boolean =
         type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
@@ -246,7 +247,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         audioDeviceCallback?.let {
-            (getSystemService(AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(it)
+            (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).unregisterAudioDeviceCallback(it)
         }
         volumePreferenceListener?.let {
             getSharedPreferences("silver_player_preferences", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(it)
@@ -264,3 +265,4 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 }
+
