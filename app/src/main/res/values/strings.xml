@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SILVER PLAYER</string>
+    <string name="widget_subtitle">Your music, one tap away</string>
+    <string name="widget_play_pause">PLAY / PAUSE</string>
+</resources>
