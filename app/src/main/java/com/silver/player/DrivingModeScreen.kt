@@ -27,7 +27,10 @@ fun DrivingModeScreen(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    themeBackground: Color = Color(0xFF171522),
+    primaryText: Color = Color.White,
+    secondaryText: Color = Color(0xFF9995AA)
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -35,7 +38,7 @@ fun DrivingModeScreen(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onExit) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Exit driving mode", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Exit driving mode", tint = primaryText)
             }
             Text(
                 "DRIVING MODE",
@@ -56,7 +59,10 @@ fun DrivingModeScreen(
                     TrackInfoCard(
                         title = title,
                         artist = artist,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        themeBackground = themeBackground,
+                        primaryText = primaryText,
+                        secondaryText = secondaryText
                     )
                     PlaybackControls(
                         playing = playing,
@@ -74,7 +80,14 @@ fun DrivingModeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    TrackInfoCard(title = title, artist = artist, modifier = Modifier.fillMaxWidth())
+                    TrackInfoCard(
+                        title = title,
+                        artist = artist,
+                        modifier = Modifier.fillMaxWidth(),
+                        themeBackground = themeBackground,
+                        primaryText = primaryText,
+                        secondaryText = secondaryText
+                    )
                     PlaybackControls(
                         playing = playing,
                         accent = accent,
@@ -101,11 +114,14 @@ fun DrivingModeScreen(
 private fun TrackInfoCard(
     title: String,
     artist: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    themeBackground: Color,
+    primaryText: Color,
+    secondaryText: Color
 ) {
     Surface(
         modifier = modifier,
-        color = Color(0xFF171522),
+        color = themeBackground.copy(alpha = 0.94f),
         shape = RoundedCornerShape(24.dp)
     ) {
         Column(
@@ -115,7 +131,7 @@ private fun TrackInfoCard(
         ) {
             Text(
                 title,
-                color = Color.White,
+                color = primaryText,
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -124,7 +140,7 @@ private fun TrackInfoCard(
             Spacer(Modifier.height(8.dp))
             Text(
                 artist,
-                color = Color(0xFF9995AA),
+                color = secondaryText,
                 fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
