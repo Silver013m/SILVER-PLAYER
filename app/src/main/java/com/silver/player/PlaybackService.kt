@@ -18,6 +18,12 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var crossfadePlayer: ExoPlayer
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val crossfadeMonitor = object : Runnable {
+        override fun run() {
+            updateCrossfade()
+            if (::player.isInitialized) mainHandler.postDelayed(this, 50L)
+        }
+    }
     private var crossfadeEnabled = true
     private var crossfadeActive = false
     private var crossfadeTargetUri: Uri? = null
@@ -160,7 +166,7 @@ class PlaybackService : MediaSessionService() {
             val remaining = duration - player.currentPosition
             if (remaining > crossfadeDurationMs || remaining < 0L) return
             val nextIndex = player.nextMediaItemIndex
-            if (nextIndex == Player.INDEX_UNSET || nextIndex !in 0 until player.mediaItemCount) return
+            if (nextIndex == androidx.media3.common.C.INDEX_UNSET || nextIndex !in 0 until player.mediaItemCount) return
             val nextItem = player.getMediaItemAt(nextIndex)
             val nextUri = nextItem.localConfiguration?.uri ?: return
             val currentUri = player.currentMediaItem?.localConfiguration?.uri
