@@ -986,6 +986,11 @@ fun SilverPlayerApp() {
                         item(key = "road_trip_screen") {
                             RoadTripScreen(
                                 audioCount = audioTracks.size,
+                                accent = activeTheme.accent,
+                                themeBackground = activeTheme.background,
+                                primaryText = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                secondaryText = activeTheme.secondary,
+                                isLightTheme = activeTheme.id == "light",
                                 onCreatePlaylist = { targetDurationMs ->
                                     val player = controller
                                     val usableTracks = audioTracks.filter { it.duration > 0L }
