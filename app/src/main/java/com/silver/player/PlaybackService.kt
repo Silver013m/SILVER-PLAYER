@@ -84,11 +84,13 @@ class PlaybackService : MediaSessionService() {
         return mediaSession
     }
 
-    private fun isHeadsetOrBluetooth(type: Int): Boolean = type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-        type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-        type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET ||
-        type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-        type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
+    private fun isHeadsetOrBluetooth(type: Int): Boolean =
+        type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+            type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+            (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
+                type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET) ||
+            type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+            type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
 
     override fun onDestroy() {
         audioDeviceCallback?.let {
