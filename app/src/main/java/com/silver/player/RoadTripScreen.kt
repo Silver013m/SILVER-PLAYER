@@ -84,8 +84,8 @@ fun RoadTripScreen(
     audioCount: Int,
     onCreatePlaylist: (Long) -> Unit,
     accent: Color = Color(0xFF36CFFF),
-    themeBackground: Color = themeBackground,
-    primaryText: Color = primaryText,
+    themeBackground: Color = Color(0xFF171522),
+    primaryText: Color = Color.White,
     secondaryText: Color = Color(0xFF9995AA),
     isLightTheme: Boolean = false
 ) {
