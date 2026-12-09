@@ -30,24 +30,25 @@ fun DynamicVisualizer(
     ) {
         repeat(24) { index ->
             val low = 0.12f + (index % 4) * 0.025f
-            val high = 0.35f + ((index * 7) % 10) * 0.055f
-            val animatedHeight by transition.animateFloat(
-                initialValue = low,
-                targetValue = if (playing) high else low,
-                animationSpec = if (playing) {
-                    infiniteRepeatable(
+            val height = if (playing) {
+                val high = 0.35f + ((index * 7) % 10) * 0.055f
+                val animatedHeight by transition.animateFloat(
+                    initialValue = low,
+                    targetValue = high,
+                    animationSpec = infiniteRepeatable(
                         animation = tween(durationMillis = 380 + (index % 7) * 90, delayMillis = index * 19),
                         repeatMode = RepeatMode.Reverse
-                    )
-                } else {
-                    tween(durationMillis = 0)
-                },
-                label = "visualizerBar$index"
-            )
+                    ),
+                    label = "visualizerBar$index"
+                )
+                animatedHeight
+            } else {
+                low
+            }
             Box(
                 Modifier.padding(horizontal = 2.dp)
                     .width(5.dp)
-                    .height((animatedHeight * 46f).dp)
+                    .height((height * 46f).dp)
                     .background(
                         Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)),
                         RoundedCornerShape(5.dp)
