@@ -21,22 +21,28 @@ class SilverPlayerWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action != ACTION_TOGGLE_PLAYBACK) return
 
+        val pendingResult = goAsync()
         val appContext = context.applicationContext
-        val token = SessionToken(
-            appContext,
-            ComponentName(appContext, PlaybackService::class.java)
-        )
-        val future = MediaController.Builder(appContext, token).buildAsync()
-        future.addListener({
-            try {
-                val controller = future.get()
-                if (controller.isPlaying) controller.pause() else controller.play()
-            } catch (_: Exception) {
-                // The service may not be available yet; the app can still be opened from the widget.
-            } finally {
-                MediaController.releaseFuture(future)
-            }
-        }, Runnable::run)
+        try {
+            val token = SessionToken(
+                appContext,
+                ComponentName(appContext, PlaybackService::class.java)
+            )
+            val future = MediaController.Builder(appContext, token).buildAsync()
+            future.addListener({
+                try {
+                    val controller = future.get()
+                    if (controller.isPlaying) controller.pause() else controller.play()
+                } catch (_: Exception) {
+                    // The service may not be available yet; the app can still be opened from the widget.
+                } finally {
+                    MediaController.releaseFuture(future)
+                    pendingResult.finish()
+                }
+            }, Runnable::run)
+        } catch (_: Exception) {
+            pendingResult.finish()
+        }
     }
 
     private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
