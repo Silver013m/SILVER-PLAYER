@@ -169,7 +169,7 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
     return tracks
 }
 
-@OptIn(androidx.media3.common.util.UnstableApi::class)
+@androidx.media3.common.util.UnstableApi
 @Composable
 fun SilverPlayerApp() {
 
