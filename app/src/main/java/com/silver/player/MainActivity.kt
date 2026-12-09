@@ -1059,6 +1059,8 @@ fun SilverPlayerApp() {
                             SmartLyricsScreen(
                                 currentPositionMs = position,
                                 savedLyrics = savedLyrics,
+                                accent = activeTheme.accent,
+                                isLightTheme = activeTheme.id == "light",
                                 onSaveLyrics = {
                                     savedLyrics = it
                                     preferences.edit().putString("saved_lrc_lyrics", it).apply()
