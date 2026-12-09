@@ -895,7 +895,7 @@ fun SilverPlayerApp() {
 
                                 Text(
                                     "SILVER",
-                                    color = Color.White,
+                                    color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
                                     fontSize = if (compactWidth) 24.sp else 28.sp,
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 3.sp
@@ -903,7 +903,7 @@ fun SilverPlayerApp() {
 
                                 Text(
                                     "PLAYER",
-                                    color = NeonBlue,
+                                    color = activeTheme.accent,
                                     fontSize = 12.sp,
                                     letterSpacing = 6.sp,
                                     fontWeight = FontWeight.Bold
@@ -925,7 +925,7 @@ fun SilverPlayerApp() {
                                 Icon(
                                     Icons.Default.Refresh,
                                     contentDescription = "Refresh",
-                                    tint = NeonPurple
+                                    tint = activeTheme.accent
                                 )
                             }
                         }
@@ -957,7 +957,7 @@ fun SilverPlayerApp() {
                                     "ForYou" -> "MADE FOR YOU"
                                     else -> "Feel the music."
                                 },
-                                color = Color.White,
+                                color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
                                 fontSize = if (compactWidth) 21.sp else 25.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1124,21 +1124,21 @@ fun SilverPlayerApp() {
                         item(key = "queue_screen") {
                             val player = controller
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("UP NEXT • ${player?.mediaItemCount ?: 0} TRACKS", color = NeonBlue, fontWeight = FontWeight.Bold)
+                                Text("UP NEXT • ${player?.mediaItemCount ?: 0} TRACKS", color = activeTheme.accent, fontWeight = FontWeight.Bold)
                                 if (player == null || player.mediaItemCount == 0) Text("Your playback queue is empty.", color = Muted)
                                 else for (index in 0 until player.mediaItemCount) {
                                     val mediaItem = player.getMediaItemAt(index)
-                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)), shape = RoundedCornerShape(14.dp)) {
+                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = activeTheme.background.copy(alpha = 0.88f)), shape = RoundedCornerShape(14.dp)) {
                                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text("${index + 1}", color = NeonBlue, modifier = Modifier.width(28.dp))
+                                            Text("${index + 1}", color = activeTheme.accent, modifier = Modifier.width(28.dp))
                                             Column(Modifier.weight(1f)) {
-                                                Text(mediaItem.mediaMetadata.title?.toString() ?: "Unknown song", color = Color.White, maxLines = 1)
+                                                Text(mediaItem.mediaMetadata.title?.toString() ?: "Unknown song", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, maxLines = 1)
                                                 Text(mediaItem.mediaMetadata.artist?.toString() ?: "Unknown artist", color = Muted, fontSize = 11.sp, maxLines = 1)
                                             }
                                             if (index != player.currentMediaItemIndex) {
-                                                IconButton(onClick = { player.seekToDefaultPosition(index); player.play() }) { Icon(Icons.Default.PlayArrow, contentDescription = "Play this track", tint = NeonBlue) }
+                                                IconButton(onClick = { player.seekToDefaultPosition(index); player.play() }) { Icon(Icons.Default.PlayArrow, contentDescription = "Play this track", tint = activeTheme.accent) }
                                                 IconButton(onClick = { player.removeMediaItem(index) }) { Icon(Icons.Default.Close, contentDescription = "Remove from queue", tint = Color(0xFFFF6B80)) }
-                                            } else Text("NOW", color = NeonPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                            } else Text("NOW", color = activeTheme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -1149,7 +1149,7 @@ fun SilverPlayerApp() {
                         item(key = "for_you_screen") {
                             val recommended = audioTracks.sortedWith(compareByDescending<AudioTrack> { playCounts[it.id] ?: 0 }.thenByDescending { it.id.toString() in favoriteIds }.thenBy { recentlyPlayedIds.indexOf(it.id).let { index -> if (index < 0) Int.MAX_VALUE else index } }).take(30)
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("YOUR LISTENING TASTE", color = NeonBlue, fontWeight = FontWeight.Bold)
+                                Text("YOUR LISTENING TASTE", color = activeTheme.accent, fontWeight = FontWeight.Bold)
                                 Text("Recommendations learn from your listening history and favorites. Your data stays on this device.", color = Muted, fontSize = 12.sp)
                                 if (recommended.isEmpty()) Text("Play a few songs to build your personal recommendations.", color = Muted)
                                 recommended.forEach { track ->
@@ -1163,7 +1163,7 @@ fun SilverPlayerApp() {
                             val historyTracks = recentlyPlayedIds.mapNotNull { id -> audioTracks.firstOrNull { it.id == id } }
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("RECENTLY PLAYED", color = NeonBlue, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    Text("RECENTLY PLAYED", color = activeTheme.accent, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                     TextButton(onClick = { recentlyPlayedIds = emptyList(); preferences.edit().remove("recently_played_ids").apply() }) { Text("CLEAR", color = Color(0xFFFF6B80)) }
                                 }
                                 if (historyTracks.isEmpty()) Text("Your listening history will appear here.", color = Muted)
@@ -1188,66 +1188,66 @@ fun SilverPlayerApp() {
                     else if (selectedTab == "Discover") {
                         item(key = "discover_intro") {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("DISCOVER SOMETHING NEW", color = NeonBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                Text("DISCOVER SOMETHING NEW", color = activeTheme.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                                 Text("Music beyond your library.", color = Muted, fontSize = 13.sp)
                             }
                         }
                         item(key = "discover_online") {
-                            ExploreCard(title = "Online Music", subtitle = "Search songs and listen to preview clips", icon = Icons.Default.Cloud, color = NeonBlue, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Online" })
+                            ExploreCard(title = "Online Music", subtitle = "Search songs and listen to preview clips", icon = Icons.Default.Cloud, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Online" })
                         }
                         item(key = "discover_radio") {
-                            ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = Color(0xFF00E6B8), isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
+                            ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
                         }
                         item(key = "discover_ai") {
-                            ExploreCard(title = "SILVER AI DJ", subtitle = "Mood mixes and music surprises", icon = Icons.Default.AutoAwesome, color = NeonPurple, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
+                            ExploreCard(title = "SILVER AI DJ", subtitle = "Mood mixes and music surprises", icon = Icons.Default.AutoAwesome, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
                         }
                     }
 
                     else if (selectedTab == "Tools") {
                         item(key = "tools_intro") {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("YOUR MUSIC TOOLS", color = NeonBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                Text("YOUR MUSIC TOOLS", color = activeTheme.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                                 Text("Useful controls for every listening moment.", color = Muted, fontSize = 13.sp)
                             }
                         }
                         item(key = "tools_quick_access") {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("QUICK ACCESS", color = NeonBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                                Text("QUICK ACCESS", color = activeTheme.accent, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
                                 ExploreCard(title = "Appearance & Themes", subtitle = "Choose from five visual styles", icon = Icons.Default.Palette, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
-                                ExploreCard(title = "Smart Lyrics", subtitle = "Edit and save timed lyrics offline", icon = Icons.Default.Lyrics, color = NeonPurple, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
-                                ExploreCard(title = "Dynamic Visualizer", subtitle = "Open animated playback visualization", icon = Icons.Default.GraphicEq, color = NeonBlue, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Visualizer" })
-                                ExploreCard(title = "Car Dashboard", subtitle = "Large, simplified driving controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
+                                ExploreCard(title = "Smart Lyrics", subtitle = "Edit and save timed lyrics offline", icon = Icons.Default.Lyrics, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
+                                ExploreCard(title = "Dynamic Visualizer", subtitle = "Open animated playback visualization", icon = Icons.Default.GraphicEq, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Visualizer" })
+                                ExploreCard(title = "Car Dashboard", subtitle = "Large, simplified driving controls", icon = Icons.Default.DirectionsCar, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
                             }
                         }
                         item(key = "tools_road_trip") {
-                            ExploreCard(title = "SILVER ROAD TRIP", subtitle = "Build a playlist for your journey time", icon = Icons.Default.Route, color = Color(0xFF00E6B8), isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
+                            ExploreCard(title = "SILVER ROAD TRIP", subtitle = "Build a playlist for your journey time", icon = Icons.Default.Route, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
                         }
                         item(key = "tools_driving") {
-                            ExploreCard(title = "Car Dashboard", subtitle = "Large, distraction-reduced playback controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
+                            ExploreCard(title = "Car Dashboard", subtitle = "Large, distraction-reduced playback controls", icon = Icons.Default.DirectionsCar, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
                         }
                         item(key = "tools_queue") {
-                            ExploreCard(title = "Play Queue", subtitle = "Manage what plays next", icon = Icons.AutoMirrored.Filled.QueueMusic, color = NeonBlue, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
+                            ExploreCard(title = "Play Queue", subtitle = "Manage what plays next", icon = Icons.AutoMirrored.Filled.QueueMusic, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
                         }
                         item(key = "tools_history") {
-                            ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFF00E6B8), isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
+                            ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
                         }
                         item(key = "tools_for_you") {
-                            ExploreCard(title = "Made for You", subtitle = "Recommendations based on your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
+                            ExploreCard(title = "Made for You", subtitle = "Recommendations based on your listening habits", icon = Icons.Default.AutoAwesome, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
                         }
                         item(key = "tools_themes") {
                             ExploreCard(title = "Appearance & Themes", subtitle = "Five styles • " + activeTheme.name + " selected", icon = Icons.Default.Palette, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
                         }
                         item(key = "tools_lyrics") {
-                            ExploreCard(title = "Smart Lyrics", subtitle = if (savedLyrics.isBlank()) "Add timed lyrics for offline sync" else "Offline timed lyrics saved", icon = Icons.Default.Lyrics, color = NeonPurple, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
+                            ExploreCard(title = "Smart Lyrics", subtitle = if (savedLyrics.isBlank()) "Add timed lyrics for offline sync" else "Offline timed lyrics saved", icon = Icons.Default.Lyrics, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
                         }
                         item(key = "tools_volume") {
-                            ExploreCard(title = "Auto Volume Leveling", subtitle = if (volumeLevelingEnabled) "Enabled • soft loudness boost" else "Disabled • keep original output", icon = Icons.AutoMirrored.Filled.VolumeUp, color = NeonBlue, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
+                            ExploreCard(title = "Auto Volume Leveling", subtitle = if (volumeLevelingEnabled) "Enabled • soft loudness boost" else "Disabled • keep original output", icon = Icons.AutoMirrored.Filled.VolumeUp, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
                                 volumeLevelingEnabled = !volumeLevelingEnabled
                                 preferences.edit().putBoolean("volume_leveling_enabled", volumeLevelingEnabled).apply()
                             })
                         }
                         item(key = "tools_widget") {
-                            ExploreCard(title = "SILVER Home Widget", subtitle = "Find SILVER PLAYER in your phone's widget picker", icon = Icons.Default.Widgets, color = NeonPurple, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
+                            ExploreCard(title = "SILVER Home Widget", subtitle = "Find SILVER PLAYER in your phone's widget picker", icon = Icons.Default.Widgets, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
                                 context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             })
                         }
@@ -1259,61 +1259,61 @@ fun SilverPlayerApp() {
                             Card(
                                 modifier = Modifier.fillMaxWidth().clickable { selectedTab = "ForYou" },
                                 shape = RoundedCornerShape(24.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF171B2A))
+                                colors = CardDefaults.cardColors(containerColor = activeTheme.background.copy(alpha = 0.92f))
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("FEATURED MIX", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                        Text("FEATURED MIX", color = activeTheme.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                                         Spacer(Modifier.weight(1f))
-                                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = NeonPurple)
+                                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = activeTheme.accent)
                                     }
-                                    Text("Your Sound.", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                                    Text("Your Sound.", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
                                     Text("A mix shaped by your listening taste.", color = Muted, fontSize = 12.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("MADE FOR YOU", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text("MADE FOR YOU", color = activeTheme.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         Spacer(Modifier.weight(1f))
-                                        Icon(Icons.Default.PlayCircleFilled, contentDescription = "Open Made for You", tint = NeonBlue, modifier = Modifier.size(38.dp))
+                                        Icon(Icons.Default.PlayCircleFilled, contentDescription = "Open Made for You", tint = activeTheme.accent, modifier = Modifier.size(38.dp))
                                     }
                                 }
                             }
                         }
                         item(key = "home_mood_heading") {
-                            Text("EXPLORE YOUR SOUND", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text("EXPLORE YOUR SOUND", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
                         item(key = "home_explore_row_one") {
                             if (compactWidth) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = NeonPurple, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
-                                    ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
+                                    ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
+                                    ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
                                 }
                             } else {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = NeonPurple, isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "AiDJ" })
-                                    ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "Radio" })
+                                    ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "AiDJ" })
+                                    ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "Radio" })
                                 }
                             }
                         }
                         item(key = "home_explore_row_two") {
                             if (compactWidth) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFF00E6B8), isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
-                                    ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFFF7C9F), isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Favorites"; searchQuery = "" })
+                                    ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
+                                    ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Favorites"; searchQuery = "" })
                                 }
                             } else {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFF00E6B8), isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
-                                    ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFFF7C9F), isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
+                                    ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
+                                    ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
                                 }
                             }
                         }
                         item(key = "home_collection_heading") {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("YOUR COLLECTION", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { selectedTab = "Library"; searchQuery = "" }) { Text("SEE ALL", color = NeonBlue) }
+                                Text("YOUR COLLECTION", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { selectedTab = "Library"; searchQuery = "" }) { Text("SEE ALL", color = activeTheme.accent) }
                             }
                         }
                         item(key = "home_library_card") {
-                            ExploreCard(title = "Music Library", subtitle = "${audioTracks.size} songs on this device", icon = Icons.Default.LibraryMusic, color = NeonBlue, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
+                            ExploreCard(title = "Music Library", subtitle = "${audioTracks.size} songs on this device", icon = Icons.Default.LibraryMusic, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
                                 selectedTab = "Library"
                                 searchQuery = ""
                                 if (audioTracks.isEmpty()) {
@@ -1323,7 +1323,7 @@ fun SilverPlayerApp() {
                             })
                         }
                         item(key = "home_recent_card") {
-                            ExploreCard(title = "Recently Played", subtitle = "${recentlyPlayedIds.size} tracks in your history", icon = Icons.Default.History, color = NeonPurple, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
+                            ExploreCard(title = "Recently Played", subtitle = "${recentlyPlayedIds.size} tracks in your history", icon = Icons.Default.History, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
                         }
                     }
 
@@ -1336,15 +1336,15 @@ fun SilverPlayerApp() {
                             ) {
                                 if (selectedPlaylistName != null) {
                                     TextButton(onClick = { selectedPlaylistName = null }) {
-                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = NeonBlue)
-                                        Text("All playlists", color = NeonBlue)
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = activeTheme.accent)
+                                        Text("All playlists", color = activeTheme.accent)
                                     }
                                 } else {
-                                    Text("YOUR PLAYLISTS", color = NeonBlue, fontWeight = FontWeight.Bold)
+                                    Text("YOUR PLAYLISTS", color = activeTheme.accent, fontWeight = FontWeight.Bold)
                                 }
                                 Button(
                                     onClick = { showCreatePlaylist = true },
-                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                    colors = ButtonDefaults.buttonColors(containerColor = activeTheme.accent)
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = null)
                                     Spacer(Modifier.width(4.dp))
@@ -1362,17 +1362,17 @@ fun SilverPlayerApp() {
                             items(playlists, key = { it.name }) { playlist ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth().clickable { selectedPlaylistName = playlist.name },
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+                                    colors = CardDefaults.cardColors(containerColor = activeTheme.background.copy(alpha = 0.88f)),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = NeonBlue, modifier = Modifier.size(30.dp))
+                                        Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = activeTheme.accent, modifier = Modifier.size(30.dp))
                                         Spacer(Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(playlist.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text(playlist.name, color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontWeight = FontWeight.Bold)
                                             Text("${playlist.trackIds.size} songs", color = Muted, fontSize = 12.sp)
                                         }
                                         IconButton(onClick = {
@@ -1387,7 +1387,7 @@ fun SilverPlayerApp() {
                             val activePlaylist = playlists.firstOrNull { it.name == selectedPlaylistName }
                             val playlistTracks = activePlaylist?.trackIds?.mapNotNull { id -> audioTracks.firstOrNull { it.id == id } } ?: emptyList()
                             item(key = "playlist_detail_title") {
-                                Text(selectedPlaylistName ?: "", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                                Text(selectedPlaylistName ?: "", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                                 Text("${playlistTracks.size} songs in this playlist", color = Muted, fontSize = 12.sp)
                             }
                             if (playlistTracks.isEmpty()) {
@@ -1419,28 +1419,28 @@ fun SilverPlayerApp() {
                                     modifier = Modifier.fillMaxWidth(),
                                     placeholder = { Text("Search song or artist...", color = Muted) },
                                     leadingIcon = {
-                                        Icon(Icons.Default.Search, contentDescription = null, tint = NeonBlue)
+                                        Icon(Icons.Default.Search, contentDescription = null, tint = activeTheme.accent)
                                     },
                                     singleLine = true,
                                     shape = RoundedCornerShape(18.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = NeonPurple,
-                                        unfocusedBorderColor = Color(0xFF30283E),
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        cursorColor = NeonBlue
+                                        focusedBorderColor = activeTheme.accent,
+                                        unfocusedBorderColor = activeTheme.secondary.copy(alpha = 0.55f),
+                                        focusedTextColor = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                        unfocusedTextColor = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                        cursorColor = activeTheme.accent
                                     )
                                 )
                                 Button(
                                     onClick = searchOnline,
                                     enabled = onlineQuery.isNotBlank() && !loadingOnline,
                                     modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                    colors = ButtonDefaults.buttonColors(containerColor = activeTheme.accent)
                                 ) {
                                     if (loadingOnline) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(18.dp),
-                                            color = Color.White,
+                                            color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
                                             strokeWidth = 2.dp
                                         )
                                         Spacer(Modifier.width(8.dp))
@@ -1471,7 +1471,7 @@ fun SilverPlayerApp() {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     "WORLD RADIO",
-                                    color = Color.White,
+                                    color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1481,14 +1481,14 @@ fun SilverPlayerApp() {
                                     fontSize = 12.sp
                                 )
                                 if (loadingRadio) {
-                                    CircularProgressIndicator(color = NeonBlue)
+                                    CircularProgressIndicator(color = activeTheme.accent)
                                 }
                                 if (radioError.isNotEmpty()) {
                                     Text(radioError, color = Color(0xFFFF6B80), fontSize = 12.sp)
                                     TextButton(onClick = {
                                         radioStations = emptyList()
                                         loadRadio()
-                                    }) { Text("Retry", color = NeonBlue) }
+                                    }) { Text("Retry", color = activeTheme.accent) }
                                 }
                             }
                         }
@@ -1529,9 +1529,9 @@ fun SilverPlayerApp() {
                                             label = { Text(label, fontSize = 11.sp) },
                                             leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                             colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = Color(0xFF29203D),
-                                                selectedLabelColor = NeonBlue,
-                                                selectedLeadingIconColor = NeonBlue,
+                                                selectedContainerColor = activeTheme.accent.copy(alpha = 0.18f),
+                                                selectedLabelColor = activeTheme.accent,
+                                                selectedLeadingIconColor = activeTheme.accent,
                                                 labelColor = Muted,
                                                 iconColor = Muted
                                             )
@@ -1563,7 +1563,7 @@ fun SilverPlayerApp() {
                                     Icon(
                                         Icons.Default.Search,
                                         contentDescription = null,
-                                        tint = NeonBlue
+                                        tint = activeTheme.accent
                                     )
                                 },
 
@@ -1591,12 +1591,12 @@ fun SilverPlayerApp() {
                                 shape = RoundedCornerShape(18.dp),
 
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = NeonPurple,
+                                    focusedBorderColor = activeTheme.accent,
                                     unfocusedBorderColor =
-                                        Color(0xFF30283E),
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White,
-                                    cursorColor = NeonBlue
+                                        activeTheme.secondary.copy(alpha = 0.55f),
+                                    focusedTextColor = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                    unfocusedTextColor = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                    cursorColor = activeTheme.accent
                                 )
                             )
                         }
@@ -1613,7 +1613,7 @@ fun SilverPlayerApp() {
                                 ) {
 
                                     CircularProgressIndicator(
-                                        color = NeonBlue
+                                        color = activeTheme.accent
                                     )
                                 }
                             }
@@ -1724,7 +1724,7 @@ fun SilverPlayerApp() {
 
                 NavigationBar(
                     containerColor = activeTheme.background.copy(alpha = 0.96f),
-                    contentColor = Color.White
+                    contentColor = if (activeTheme.id == "light") Color(0xFF202431) else Color.White
                 ) {
                     val tabs = listOf(
                         Triple("Home", Icons.Default.Home, "Home"),
@@ -1749,7 +1749,7 @@ fun SilverPlayerApp() {
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = activeTheme.accent,
                                 selectedTextColor = activeTheme.accent,
-                                indicatorColor = Color(0xFF29203D),
+                                indicatorColor = activeTheme.accent.copy(alpha = 0.18f),
                                 unselectedIconColor = Muted,
                                 unselectedTextColor = Muted
                             )
