@@ -40,12 +40,13 @@ fun SmartLyricsScreen(
     savedLyrics: String,
     onSaveLyrics: (String) -> Unit,
     accent: Color = Color(0xFF36CFFF),
-    isLightTheme: Boolean = false
+    isLightTheme: Boolean = false,
+    themeBackground: Color = Color(0xFF171522)
 ) {
     val primaryText = if (isLightTheme) Color(0xFF20232A) else Color.White
     val secondaryText = if (isLightTheme) Color(0xFF626B78) else Color(0xFF9995AA)
-    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
-    val fieldSurface = if (isLightTheme) Color(0xFFF7F8FA) else Color(0xFF171522)
+    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else themeBackground.copy(alpha = 0.94f)
+    val fieldSurface = if (isLightTheme) Color(0xFFF7F8FA) else themeBackground.copy(alpha = 0.78f)
     var draft by remember(savedLyrics) { mutableStateOf(savedLyrics) }
     val lines = remember(savedLyrics) { parseLrc(savedLyrics) }
     val activeIndex = lines.indexOfLast { it.timeMs <= currentPositionMs }
