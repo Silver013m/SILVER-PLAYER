@@ -160,7 +160,7 @@ fun RoadTripScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = roadFieldColors()
+                        colors = roadFieldColors(accent, secondaryText, primaryText, isLightTheme)
                     )
                     Button(
                         onClick = { calculateManual() },
@@ -175,7 +175,7 @@ fun RoadTripScreen(
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = roadFieldColors()
+                        colors = roadFieldColors(accent, secondaryText, primaryText, isLightTheme)
                     )
                     OutlinedTextField(
                         value = destination,
@@ -184,7 +184,7 @@ fun RoadTripScreen(
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = roadFieldColors()
+                        colors = roadFieldColors(accent, secondaryText, primaryText, isLightTheme)
                     )
                     Button(
                         onClick = {
