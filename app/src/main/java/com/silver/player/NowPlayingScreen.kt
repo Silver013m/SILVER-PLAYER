@@ -81,11 +81,11 @@ fun NowPlayingScreen(
     onSeek: (Long) -> Unit,
     onSpeedChange: (Float) -> Unit,
     onSleepTimer: () -> Unit,
-    themeAccent: Color = themeAccent,
+    themeAccent: Color = Color(0xFF36CFFF),
     isLightTheme: Boolean = false
 ) {
     val primaryText = if (isLightTheme) Color(0xFF20232A) else Color.White
-    val secondaryText = if (isLightTheme) Color(0xFF626B78) else secondaryText
+    val secondaryText = if (isLightTheme) Color(0xFF626B78) else Color(0xFF9995AA)
     val panelSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
     var seekValue by remember(position, duration) {
         mutableFloatStateOf(position.toFloat().coerceIn(0f, duration.coerceAtLeast(1L).toFloat()))
