@@ -65,3 +65,62 @@ jobs:
           retention-days: 7
 
       # APK artifacts are intentionally not uploaded while the project is under audit.
+
+  device-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 35]
+
+    steps:
+      - name: Checkout Project
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK Packages
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug app for emulator smoke test
+        run: gradle --no-daemon assembleDebug
+
+      - name: Install and launch on Android API ${{ matrix.api-level }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb logcat -c
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.silver.player/.MainActivity
+            sleep 12
+            APP_PID="$(adb shell pidof com.silver.player | tr -d '\r')"
+            if [ -z "$APP_PID" ]; then
+              echo "SILVER PLAYER process did not remain alive after launch."
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+            if adb logcat -d -s AndroidRuntime:E | grep -E "FATAL EXCEPTION|Process: com\\.silver\\.player"; then
+              echo "SILVER PLAYER crashed during emulator startup."
+              exit 1
+            fi
+            echo "SILVER PLAYER started successfully on Android API ${{ matrix.api-level }} (pid $APP_PID)."
