@@ -82,11 +82,12 @@ fun NowPlayingScreen(
     onSpeedChange: (Float) -> Unit,
     onSleepTimer: () -> Unit,
     themeAccent: Color = Color(0xFF36CFFF),
-    isLightTheme: Boolean = false
+    isLightTheme: Boolean = false,
+    themeBackground: Color = Color(0xFF171522)
 ) {
     val primaryText = if (isLightTheme) Color(0xFF20232A) else Color.White
     val secondaryText = if (isLightTheme) Color(0xFF626B78) else Color(0xFF9995AA)
-    val panelSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
+    val panelSurface = if (isLightTheme) Color(0xFFFFFFFF) else themeBackground.copy(alpha = 0.94f)
     var seekValue by remember(position, duration) {
         mutableFloatStateOf(position.toFloat().coerceIn(0f, duration.coerceAtLeast(1L).toFloat()))
     }
@@ -181,7 +182,7 @@ fun NowPlayingScreen(
                 .padding(horizontal = if (compactScreen) 4.dp else 14.dp).aspectRatio(1f)
                 .align(Alignment.CenterHorizontally)
                 .clip(RoundedCornerShape(30.dp))
-                .background(Brush.linearGradient(listOf(animatedAccent.copy(alpha = 0.48f), Color(0xFF182B49), Color(0xFF101522))))
+                .background(Brush.linearGradient(listOf(animatedAccent.copy(alpha = 0.48f), themeBackground, themeBackground.copy(alpha = 0.72f))))
                 .border(1.dp, animatedAccent.copy(alpha = 0.62f), RoundedCornerShape(30.dp)),
             contentAlignment = Alignment.Center
         ) {
