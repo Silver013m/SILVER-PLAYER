@@ -32,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 private fun loadAlbumArtwork(context: android.content.Context, uri: Uri): Bitmap? {
@@ -116,30 +119,37 @@ fun NowPlayingScreen(
         val loaded = if (artworkUri == null) null else withContext(Dispatchers.IO) {
             loadAlbumArtwork(context, artworkUri)
         }
-        artwork = loaded
-        if (loaded != null && loaded.width > 0 && loaded.height > 0) {
-            val candidates = mutableListOf<Int>()
-            for (row in 1..5) {
-                for (column in 1..5) {
-                    val x = (loaded.width * column / 6).coerceIn(0, loaded.width - 1)
-                    val y = (loaded.height * row / 6).coerceIn(0, loaded.height - 1)
-                    candidates.add(loaded.getPixel(x, y))
+        try {
+            // If this effect was cancelled after decoding, do not leak an unowned bitmap.
+            currentCoroutineContext().ensureActive()
+            artwork = loaded
+            if (loaded != null && loaded.width > 0 && loaded.height > 0) {
+                val candidates = mutableListOf<Int>()
+                for (row in 1..5) {
+                    for (column in 1..5) {
+                        val x = (loaded.width * column / 6).coerceIn(0, loaded.width - 1)
+                        val y = (loaded.height * row / 6).coerceIn(0, loaded.height - 1)
+                        candidates.add(loaded.getPixel(x, y))
+                    }
                 }
-            }
-            val vivid = candidates.maxByOrNull { pixel ->
+                val vivid = candidates.maxByOrNull { pixel ->
+                    val hsv = FloatArray(3)
+                    android.graphics.Color.colorToHSV(pixel, hsv)
+                    hsv[1] * hsv[2]
+                }
                 val hsv = FloatArray(3)
-                android.graphics.Color.colorToHSV(pixel, hsv)
-                hsv[1] * hsv[2]
-            }
-            val hsv = FloatArray(3)
-            if (vivid != null) android.graphics.Color.colorToHSV(vivid, hsv)
-            artworkAccent = if (vivid != null && hsv[1] > 0.18f && hsv[2] > 0.20f) {
-                Color(vivid)
+                if (vivid != null) android.graphics.Color.colorToHSV(vivid, hsv)
+                artworkAccent = if (vivid != null && hsv[1] > 0.18f && hsv[2] > 0.20f) {
+                    Color(vivid)
+                } else {
+                    Color(0xFFB44CFF)
+                }
             } else {
-                Color(0xFFB44CFF)
+                artworkAccent = Color(0xFFB44CFF)
             }
-        } else {
-            artworkAccent = Color(0xFFB44CFF)
+        } catch (cancelled: CancellationException) {
+            if (loaded != null && loaded !== artwork) loaded.recycle()
+            throw cancelled
         }
     }
 
