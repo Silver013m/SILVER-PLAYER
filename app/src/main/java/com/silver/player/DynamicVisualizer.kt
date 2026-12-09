@@ -20,35 +20,36 @@ import androidx.compose.ui.unit.dp
 fun DynamicVisualizer(
     playing: Boolean,
     modifier: Modifier = Modifier,
-    accent: Color = Color(0xFF36CFFF)
+    accent: Color = Color(0xFF36CFFF),
+    liveLevels: List<Float> = emptyList()
 ) {
     val transition = rememberInfiniteTransition(label = "silverVisualizer")
     Row(
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = modifier.fillMaxWidth().height(110.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.Bottom
     ) {
         repeat(24) { index ->
-            val low = 0.12f + (index % 4) * 0.025f
-            val height = if (playing) {
-                val high = 0.35f + ((index * 7) % 10) * 0.055f
-                val animatedHeight by transition.animateFloat(
-                    initialValue = low,
-                    targetValue = high,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(durationMillis = 380 + (index % 7) * 90, delayMillis = index * 19),
-                        repeatMode = RepeatMode.Reverse
-                    ),
-                    label = "visualizerBar$index"
-                )
-                animatedHeight
-            } else {
-                low
+            val low = 0.10f + (index % 4) * 0.02f
+            val animatedHeight by transition.animateFloat(
+                initialValue = low,
+                targetValue = 0.32f + ((index * 7) % 10) * 0.055f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 380 + (index % 7) * 90, delayMillis = index * 19),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "visualizerBar$index"
+            )
+            val measured = liveLevels.getOrNull(index)?.coerceIn(0f, 1f)
+            val height = when {
+                playing && measured != null -> 0.08f + measured * 0.92f
+                playing -> animatedHeight
+                else -> low
             }
             Box(
                 Modifier.padding(horizontal = 2.dp)
                     .width(5.dp)
-                    .height((height * 46f).dp)
+                    .height((height * 100f).dp)
                     .background(
                         Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)),
                         RoundedCornerShape(5.dp)

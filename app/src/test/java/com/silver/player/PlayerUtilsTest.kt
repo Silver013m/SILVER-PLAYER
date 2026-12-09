@@ -22,4 +22,33 @@ class PlayerUtilsTest {
     fun formatsNegativeDurationAsZero() {
         assertEquals("00:00", formatDuration(-1L))
     }
+
+    @Test
+    fun crossfadeUsesEqualPowerGainsAtEndpointsAndMidpoint() {
+        val start = calculateCrossfadeGains(0f)
+        assertEquals(1f, start.outgoing, 0.0001f)
+        assertEquals(0f, start.incoming, 0.0001f)
+
+        val middle = calculateCrossfadeGains(0.5f)
+        assertEquals(middle.outgoing, middle.incoming, 0.0001f)
+
+        val end = calculateCrossfadeGains(1f)
+        assertEquals(0f, end.outgoing, 0.0001f)
+        assertEquals(1f, end.incoming, 0.0001f)
+    }
+
+    @Test
+    fun fftAnalyzerReturnsOneNormalizedLevelPerBar() {
+        val silent = calculateFftLevels(ByteArray(1024))
+        assertEquals(24, silent.size)
+        assertEquals(0f, silent.maxOrNull() ?: -1f, 0.0001f)
+
+        val signal = ByteArray(1024)
+        signal[80] = 100
+        signal[81] = 100
+        val levels = calculateFftLevels(signal)
+        assertEquals(24, levels.size)
+        assert(levels.any { it > 0f })
+        assert(levels.all { it in 0f..1f })
+    }
 }
