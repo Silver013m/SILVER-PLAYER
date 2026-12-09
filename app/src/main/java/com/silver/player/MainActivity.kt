@@ -1153,7 +1153,7 @@ fun SilverPlayerApp() {
                                 Text("Recommendations learn from your listening history and favorites. Your data stays on this device.", color = Muted, fontSize = 12.sp)
                                 if (recommended.isEmpty()) Text("Play a few songs to build your personal recommendations.", color = Muted)
                                 recommended.forEach { track ->
-                                    PlaylistTrackRow(track = track, onClick = { playTrack(trackIndexes[track.id] ?: -1); selectedTab = "NowPlaying" }, onRemove = { })
+                                    PlaylistTrackRow(track = track, onClick = { playTrack(trackIndexes[track.id] ?: -1); selectedTab = "NowPlaying" }, onRemove = { }, accent = activeTheme.accent, isLightTheme = activeTheme.id == "light")
                                 }
                             }
                         }
@@ -1167,7 +1167,7 @@ fun SilverPlayerApp() {
                                     TextButton(onClick = { recentlyPlayedIds = emptyList(); preferences.edit().remove("recently_played_ids").apply() }) { Text("CLEAR", color = Color(0xFFFF6B80)) }
                                 }
                                 if (historyTracks.isEmpty()) Text("Your listening history will appear here.", color = Muted)
-                                historyTracks.forEach { track -> PlaylistTrackRow(track = track, onClick = { playTrack(trackIndexes[track.id] ?: 0); selectedTab = "NowPlaying" }, onRemove = { recentlyPlayedIds = recentlyPlayedIds - track.id; preferences.edit().putString("recently_played_ids", recentlyPlayedIds.joinToString(",")).apply() }) }
+                                historyTracks.forEach { track -> PlaylistTrackRow(track = track, onClick = { playTrack(trackIndexes[track.id] ?: 0); selectedTab = "NowPlaying" }, onRemove = { recentlyPlayedIds = recentlyPlayedIds - track.id; preferences.edit().putString("recently_played_ids", recentlyPlayedIds.joinToString(",")).apply() }, accent = activeTheme.accent, isLightTheme = activeTheme.id == "light") }
                             }
                         }
                     }
@@ -1399,7 +1399,9 @@ fun SilverPlayerApp() {
                                 PlaylistTrackRow(
                                     track = track,
                                     onClick = { playTrack(trackIndexes[track.id] ?: -1) },
-                                    onRemove = { selectedPlaylistName?.let { removeTrackFromPlaylist(it, track.id) } }
+                                    onRemove = { selectedPlaylistName?.let { removeTrackFromPlaylist(it, track.id) } },
+                                    accent = activeTheme.accent,
+                                    isLightTheme = activeTheme.id == "light"
                                 )
                             }
                         }
@@ -1645,6 +1647,8 @@ fun SilverPlayerApp() {
 
                                 AudioTrackRow(
                                     track = track,
+                                    accent = activeTheme.accent,
+                                    isLightTheme = activeTheme.id == "light",
 
                                     onAddToPlaylist = { trackToAddToPlaylist = track },
 
@@ -1711,7 +1715,9 @@ fun SilverPlayerApp() {
 
                     onSeek = {
                         controller?.seekTo(it)
-                    }
+                    },
+                    accent = activeTheme.accent,
+                    isLightTheme = activeTheme.id == "light"
                 )
 
                 // نوار ناوبری
@@ -1762,8 +1768,14 @@ fun AudioTrackRow(
     isFavorite: Boolean,
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit,
-    onAddToPlaylist: () -> Unit = {}
+    onAddToPlaylist: () -> Unit = {},
+    accent: Color = NeonPurple,
+    isLightTheme: Boolean = false
 ) {
+    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
+    val softSurface = if (isLightTheme) Color(0xFFF0F2F6) else Color(0xFF29203D)
+    val primaryText = if (isLightTheme) Color(0xFF202431) else Color.White
+    val secondaryText = if (isLightTheme) Color(0xFF687080) else Muted
 
     Card(
         modifier = Modifier
@@ -1776,12 +1788,12 @@ fun AudioTrackRow(
         shape = RoundedCornerShape(15.dp),
 
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF171522)
+            containerColor = cardSurface
         ),
 
         border = BorderStroke(
             1.dp,
-            NeonPurple.copy(alpha = 0.2f)
+            accent.copy(alpha = 0.24f)
         )
     ) {
 
@@ -1797,7 +1809,7 @@ fun AudioTrackRow(
                 modifier = Modifier
                     .size(45.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF29203D)),
+                    .background(softSurface),
 
                 contentAlignment = Alignment.Center
             ) {
@@ -1805,7 +1817,7 @@ fun AudioTrackRow(
                 Icon(
                     Icons.Default.MusicNote,
                     contentDescription = null,
-                    tint = NeonBlue
+                    tint = accent
                 )
             }
 
@@ -1817,7 +1829,7 @@ fun AudioTrackRow(
 
                 Text(
                     track.title,
-                    color = Color.White,
+                    color = primaryText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1
@@ -1825,7 +1837,7 @@ fun AudioTrackRow(
 
                 Text(
                     track.artist,
-                    color = Muted,
+                    color = secondaryText,
                     fontSize = 11.sp,
                     maxLines = 1
                 )
@@ -1857,7 +1869,7 @@ fun AudioTrackRow(
             Icon(
                 Icons.Default.PlayCircle,
                 contentDescription = "Play",
-                tint = NeonPurple,
+                tint = accent,
                 modifier = Modifier.size(27.dp)
             )
         }
@@ -1939,8 +1951,15 @@ fun MiniPlayer(
     onPlay: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
-    onSeek: (Long) -> Unit
+    onSeek: (Long) -> Unit,
+    accent: Color = NeonBlue,
+    isLightTheme: Boolean = false
 ) {
+    val panelStart = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF251438)
+    val panelEnd = if (isLightTheme) Color(0xFFF0F2F6) else Color(0xFF142033)
+    val primaryText = if (isLightTheme) Color(0xFF202431) else Color.White
+    val secondaryText = if (isLightTheme) Color(0xFF687080) else Muted
+    val inactiveTrack = if (isLightTheme) Color(0xFFD8DDE6) else Color(0xFF494052)
 
     var dragging by remember {
         mutableStateOf(false)
@@ -1971,14 +1990,14 @@ fun MiniPlayer(
             .background(
                 Brush.horizontalGradient(
                     listOf(
-                        Color(0xFF251438),
-                        Color(0xFF142033)
+                        panelStart,
+                        panelEnd
                     )
                 )
             )
             .border(
                 1.dp,
-                NeonPurple.copy(alpha = 0.4f),
+                accent.copy(alpha = 0.4f),
                 RoundedCornerShape(18.dp)
             )
             .padding(
@@ -1995,7 +2014,7 @@ fun MiniPlayer(
             Icon(
                 Icons.Default.MusicNote,
                 contentDescription = null,
-                tint = NeonPurple,
+                tint = accent,
                 modifier = Modifier
                     .padding(end = 10.dp)
                     .size(27.dp)
@@ -2007,7 +2026,7 @@ fun MiniPlayer(
 
                 Text(
                     title,
-                    color = Color.White,
+                    color = primaryText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     maxLines = 1
@@ -2019,7 +2038,7 @@ fun MiniPlayer(
                     else
                         "Ready to play",
 
-                    color = Muted,
+                    color = secondaryText,
                     fontSize = 10.sp
                 )
             }
@@ -2043,7 +2062,7 @@ fun MiniPlayer(
 
                     contentDescription = "Play or Pause",
 
-                    tint = NeonBlue,
+                    tint = accent,
                     modifier = Modifier.size(30.dp)
                 )
             }
@@ -2081,9 +2100,9 @@ fun MiniPlayer(
             enabled = duration > 0,
 
             colors = SliderDefaults.colors(
-                thumbColor = NeonBlue,
-                activeTrackColor = NeonPurple,
-                inactiveTrackColor = Color(0xFF494052)
+                thumbColor = accent,
+                activeTrackColor = accent,
+                inactiveTrackColor = inactiveTrack
             ),
 
             modifier = Modifier
@@ -2098,7 +2117,7 @@ fun MiniPlayer(
 
             Text(
                 formatDuration(position),
-                color = NeonBlue,
+                color = accent,
                 fontSize = 10.sp
             )
 
@@ -2117,24 +2136,29 @@ fun MiniPlayer(
 private fun PlaylistTrackRow(
     track: AudioTrack,
     onClick: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    accent: Color = NeonBlue,
+    isLightTheme: Boolean = false
 ) {
+    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
+    val primaryText = if (isLightTheme) Color(0xFF202431) else Color.White
+    val secondaryText = if (isLightTheme) Color(0xFF687080) else Muted
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+        colors = CardDefaults.cardColors(containerColor = cardSurface),
         shape = RoundedCornerShape(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.MusicNote, contentDescription = null, tint = NeonBlue)
+            Icon(Icons.Default.MusicNote, contentDescription = null, tint = accent)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(track.title, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(track.artist, color = Muted, fontSize = 11.sp, maxLines = 1)
+                Text(track.title, color = primaryText, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(track.artist, color = secondaryText, fontSize = 11.sp, maxLines = 1)
             }
-            Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = NeonPurple)
+            Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = accent)
             IconButton(onClick = onRemove) {
                 Icon(Icons.Default.Delete, contentDescription = "Remove from playlist", tint = Color(0xFFFF6B80))
             }
