@@ -1,6 +1,7 @@
 package com.silver.player
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerUtilsTest {
@@ -48,7 +49,7 @@ class PlayerUtilsTest {
         signal[81] = 100
         val levels = calculateFftLevels(signal)
         assertEquals(24, levels.size)
-        assert(levels.any { it > 0f })
-        assert(levels.all { it in 0f..1f })
+        assertTrue(levels.any { it > 0f })
+        assertTrue(levels.all { it in 0f..1f })
     }
 }

@@ -50,6 +50,16 @@ class PlaybackService : MediaSessionService() {
         prefs.edit().putInt("visualizer_audio_session_id", player.audioSessionId).apply()
 
         crossfadeListener = object : Player.Listener {
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int
+            ) {
+                if (crossfadeActive && reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                    cancelCrossfade(restorePrimaryVolume = true)
+                }
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (!crossfadeActive) return
                 val transitionedUri = mediaItem?.localConfiguration?.uri
