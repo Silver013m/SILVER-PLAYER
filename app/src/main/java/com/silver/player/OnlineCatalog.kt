@@ -21,12 +21,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 
 private val CatalogPurple = Color(0xFFB44CFF)
 private val CatalogBlue = Color(0xFF36CFFF)
 private val CatalogMuted = Color(0xFF9995AA)
+
+internal fun isSecureStreamUrl(streamUrl: String): Boolean = runCatching {
+    val uri = URI(streamUrl.trim())
+    uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()
+}.getOrDefault(false)
 
 data class OnlineTrack(
     val id: String,
@@ -96,9 +102,10 @@ fun loadPopularRadioStations(): List<RadioStation> {
         val item = results.optJSONObject(index) ?: continue
         val stream = item.optString("url_resolved").ifBlank {
             item.optString("url")
-        }
+        }.trim()
         val name = item.optString("name").trim()
-        if (name.isBlank() || stream.isBlank() || stream == "null") continue
+        // The app intentionally blocks cleartext traffic; never expose HTTP-only stations.
+        if (name.isBlank() || !isSecureStreamUrl(stream)) continue
 
         stations.add(
             RadioStation(
