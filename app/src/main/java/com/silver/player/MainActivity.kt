@@ -1435,6 +1435,97 @@ fun SilverPlayerApp() {
 
                     else {
 
+                        if (selectedTab == "Library") {
+                            item(key = "library_garage_overview") {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (activeTheme.id == "light") Color(0xFFFFFFFF) else Color(0xFF151A1F)
+                                    ),
+                                    border = BorderStroke(1.dp, activeTheme.accent.copy(alpha = 0.48f))
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    "YOUR AUDIO GARAGE",
+                                                    color = activeTheme.accent,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    letterSpacing = 1.5.sp
+                                                )
+                                                Text(
+                                                    "Local collection",
+                                                    color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                                    fontSize = 17.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                            Icon(
+                                                Icons.Default.DriveEta,
+                                                contentDescription = null,
+                                                tint = activeTheme.accent,
+                                                modifier = Modifier.size(28.dp)
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            listOf(
+                                                Triple(audioTracks.size.toString(), "TRACKS", Icons.Default.MusicNote),
+                                                Triple(favoriteIds.size.toString(), "FAVORITES", Icons.Default.Favorite),
+                                                Triple(playlists.size.toString(), "PLAYLISTS", Icons.AutoMirrored.Filled.QueueMusic)
+                                            ).forEach { (value, label, icon) ->
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .clip(RoundedCornerShape(11.dp))
+                                                        .background(if (activeTheme.id == "light") Color(0xFFF0F2F6) else Color(0xFF222930))
+                                                        .padding(horizontal = 9.dp, vertical = 10.dp),
+                                                    horizontalAlignment = Alignment.Start
+                                                ) {
+                                                    Icon(icon, contentDescription = null, tint = activeTheme.accent, modifier = Modifier.size(16.dp))
+                                                    Text(value, color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                                    Text(label, color = Muted, fontSize = 9.sp, letterSpacing = 0.6.sp)
+                                                }
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                if (loadingLibrary) "SCANNING DEVICE…" else "DEVICE MUSIC INDEX",
+                                                color = Muted,
+                                                fontSize = 9.sp,
+                                                letterSpacing = 1.sp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            TextButton(
+                                                onClick = {
+                                                    if (hasAudioPermission(context)) refreshLibrary()
+                                                    else permissionLauncher.launch(audioPermission())
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                            ) {
+                                                Icon(Icons.Default.Refresh, contentDescription = null, tint = activeTheme.accent, modifier = Modifier.size(14.dp))
+                                                Spacer(Modifier.width(4.dp))
+                                                Text("RESCAN", color = activeTheme.accent, fontSize = 10.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         if (selectedTab == "Library" || selectedTab == "Favorites") {
                             item(key = "library_shortcuts") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
