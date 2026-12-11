@@ -24,6 +24,7 @@ fun DrivingModeScreen(
     artist: String,
     playing: Boolean,
     accent: Color = Color(0xFF00E6B8),
+    accentContent: Color = Color(0xFF090B0D),
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -69,6 +70,9 @@ fun DrivingModeScreen(
                         accent = accent,
                         modifier = Modifier.weight(1.15f),
                         compact = true,
+                        controlSurface = themeBackground,
+                        controlContent = primaryText,
+                        accentContent = accentContent,
                         onPlayPause = onPlayPause,
                         onNext = onNext,
                         onPrevious = onPrevious
@@ -93,6 +97,9 @@ fun DrivingModeScreen(
                         accent = accent,
                         modifier = Modifier.fillMaxWidth(),
                         compact = false,
+                        controlSurface = themeBackground,
+                        controlContent = primaryText,
+                        accentContent = accentContent,
                         onPlayPause = onPlayPause,
                         onNext = onNext,
                         onPrevious = onPrevious
@@ -155,6 +162,9 @@ private fun PlaybackControls(
     accent: Color,
     modifier: Modifier = Modifier,
     compact: Boolean,
+    controlSurface: Color,
+    controlContent: Color,
+    accentContent: Color,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit
@@ -167,7 +177,11 @@ private fun PlaybackControls(
         FilledTonalButton(
             onClick = onPrevious,
             modifier = Modifier.weight(1f).height(if (compact) 76.dp else 84.dp),
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(20.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = controlSurface.copy(alpha = 0.96f),
+                contentColor = controlContent
+            )
         ) {
             Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(38.dp))
         }
@@ -175,7 +189,7 @@ private fun PlaybackControls(
             onClick = onPlayPause,
             modifier = Modifier.weight(1.25f).height(if (compact) 88.dp else 100.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = accent)
+            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accentContent)
         ) {
             Icon(
                 if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -186,7 +200,11 @@ private fun PlaybackControls(
         FilledTonalButton(
             onClick = onNext,
             modifier = Modifier.weight(1f).height(if (compact) 76.dp else 84.dp),
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(20.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = controlSurface.copy(alpha = 0.96f),
+                contentColor = controlContent
+            )
         ) {
             Icon(Icons.Default.SkipNext, contentDescription = "Next", modifier = Modifier.size(38.dp))
         }
