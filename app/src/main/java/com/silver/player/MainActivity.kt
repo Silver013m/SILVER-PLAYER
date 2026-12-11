@@ -51,10 +51,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.style.TextOverflow
 
-private val Background = Color(0xFF080812)
-private val NeonPurple = Color(0xFFB44CFF)
-private val NeonBlue = Color(0xFF36CFFF)
-private val Muted = Color(0xFF9995AA)
+private val Background = Color(0xFF07090B)
+private val NeonPurple = Color(0xFFD6A84B)
+private val NeonBlue = Color(0xFFC7CDD2)
+private val Muted = Color(0xFF7F8991)
 
 data class AudioTrack(
     val id: Long,
@@ -191,7 +191,7 @@ fun SilverPlayerApp() {
     var volumeLevelingEnabled by remember { mutableStateOf(preferences.getBoolean("volume_leveling_enabled", false)) }
     var crossfadeEnabled by remember { mutableStateOf(preferences.getBoolean("crossfade_enabled", true)) }
     var visualizerAudioSessionId by remember { mutableIntStateOf(preferences.getInt("visualizer_audio_session_id", 0)) }
-    var selectedTheme by remember { mutableStateOf(preferences.getString("selected_theme", "premium") ?: "premium") }
+    var selectedTheme by remember { mutableStateOf(preferences.getString("selected_theme", "peugeot405") ?: "peugeot405") }
     val activeTheme = silverThemes.firstOrNull { it.id == selectedTheme } ?: silverThemes.first()
 
     var playing by remember {
