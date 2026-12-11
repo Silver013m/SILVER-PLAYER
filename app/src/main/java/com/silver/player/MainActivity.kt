@@ -1186,17 +1186,18 @@ fun SilverPlayerApp() {
                         item(key = "home_featured") {
                             Card(
                                 modifier = Modifier.fillMaxWidth().clickable { selectedTab = "ForYou" },
-                                shape = RoundedCornerShape(24.dp),
-                                colors = CardDefaults.cardColors(containerColor = activeTheme.background.copy(alpha = 0.92f))
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = if (activeTheme.id == "light") Color(0xFFF5F6F8) else Color(0xFF151A1F)),
+                                border = BorderStroke(1.dp, if (activeTheme.id == "light") Color(0xFFB8C0C8) else Color(0xFF59636D))
                             ) {
-                                Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("FEATURED MIX", color = activeTheme.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                        Text("SILVER • SIGNATURE AUDIO", color = activeTheme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                                         Spacer(Modifier.weight(1f))
                                         Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = activeTheme.accent)
                                     }
-                                    Text("Your Sound.", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                                    Text("A mix shaped by your listening taste.", color = Muted, fontSize = 12.sp)
+                                    Text("Drive Your Sound.", color = if (activeTheme.id == "light") Color(0xFF202431) else Color(0xFFE7EAED), fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.2.sp)
+                                    Text("A refined sound experience, tuned around you.", color = Muted, fontSize = 12.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text("MADE FOR YOU", color = activeTheme.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         Spacer(Modifier.weight(1f))
@@ -1206,7 +1207,7 @@ fun SilverPlayerApp() {
                             }
                         }
                         item(key = "home_mood_heading") {
-                            Text("EXPLORE YOUR SOUND", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text("DISCOVER • AUDIO SYSTEMS", color = if (activeTheme.id == "light") Color(0xFF202431) else Color(0xFFCFD4D9), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         }
                         item(key = "home_explore_row_one") {
                             if (compactWidth) {
@@ -1234,7 +1235,7 @@ fun SilverPlayerApp() {
                         }
                         item(key = "home_collection_heading") {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("YOUR COLLECTION", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text("MY MEDIA GARAGE", color = if (activeTheme.id == "light") Color(0xFF202431) else Color(0xFFCFD4D9), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
                                 TextButton(onClick = { selectedTab = "Library"; searchQuery = "" }) { Text("SEE ALL", color = activeTheme.accent) }
                             }
                         }
@@ -1819,12 +1820,12 @@ fun ExploreCard(
 
     Card(
         modifier = modifier
-            .height(105.dp)
+            .height(94.dp)
             .clickable {
                 onClick()
             },
 
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
 
         colors = CardDefaults.cardColors(
             containerColor = cardSurface
@@ -1832,7 +1833,7 @@ fun ExploreCard(
 
         border = BorderStroke(
             1.dp,
-            color.copy(alpha = 0.35f)
+            if (isLightTheme) Color(0xFFB8C0C8) else Color(0xFF65717C)
         )
     ) {
 
@@ -1917,7 +1918,7 @@ fun MiniPlayer(
                 horizontal = 12.dp,
                 vertical = 8.dp
             )
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(
                 Brush.horizontalGradient(
                     listOf(
@@ -1928,8 +1929,8 @@ fun MiniPlayer(
             )
             .border(
                 1.dp,
-                accent.copy(alpha = 0.4f),
-                RoundedCornerShape(14.dp)
+                Color(0xFFC7A45A).copy(alpha = 0.58f),
+                RoundedCornerShape(12.dp)
             )
             .padding(
                 horizontal = 12.dp,
