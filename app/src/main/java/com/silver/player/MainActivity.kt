@@ -191,7 +191,6 @@ fun SilverPlayerApp() {
     var volumeLevelingEnabled by remember { mutableStateOf(preferences.getBoolean("volume_leveling_enabled", false)) }
     var crossfadeEnabled by remember { mutableStateOf(preferences.getBoolean("crossfade_enabled", true)) }
     var visualizerAudioSessionId by remember { mutableIntStateOf(preferences.getInt("visualizer_audio_session_id", 0)) }
-    var savedLyrics by remember { mutableStateOf(preferences.getString("saved_lrc_lyrics", "") ?: "") }
     var selectedTheme by remember { mutableStateOf(preferences.getString("selected_theme", "premium") ?: "premium") }
     val activeTheme = silverThemes.firstOrNull { it.id == selectedTheme } ?: silverThemes.first()
 
@@ -671,73 +670,6 @@ fun SilverPlayerApp() {
         }
     }
 
-    fun playDjMix(mood: String) {
-        val player = controller
-        if (player == null) {
-            errorMessage = "Player is still connecting."
-            return
-        }
-        if (audioTracks.isEmpty()) {
-            errorMessage = "Your music library is empty."
-            return
-        }
-
-        val keywords = when (mood) {
-            "calm" -> listOf("calm", "relax", "peace", "soft", "acoustic", "piano", "ambient", "آرام", "ملایم")
-            "energetic" -> listOf("dance", "party", "workout", "energy", "rock", "remix", "fast", "شاد", "انرژی")
-            "romantic" -> listOf("love", "romance", "heart", "lover", "عشق", "عاشقانه", "رمانتیک")
-            "sad" -> listOf("sad", "blue", "lonely", "rain", "غم", "دلتنگ", "تنهایی", "غمگین")
-            "epic" -> listOf("epic", "cinematic", "battle", "hero", "orchestra", "حماسی", "نبرد")
-            "night" -> listOf("night", "sleep", "slow", "calm", "piano", "ambient", "آرام", "شب", "ملایم")
-            else -> emptyList()
-        }
-
-        val moodMatches = if (mood == "surprise") emptyList() else audioTracks.filter { track ->
-            val text = "${track.title} ${track.artist}".lowercase()
-            keywords.any { text.contains(it.lowercase()) }
-        }
-        val source = if (mood == "surprise") audioTracks else if (moodMatches.size >= 3) moodMatches else audioTracks
-        val recentSet = recentlyPlayedIds.take(8).toSet()
-        val freshSource = source.filterNot { it.id in recentSet }.ifEmpty { source }
-        // Rank locally: mood matches, favorites and listening taste get a boost,
-        // while a small random factor keeps repeated mixes from feeling identical.
-        val prioritized = freshSource.sortedByDescending { track ->
-            val favoriteScore = if (track.id.toString() in favoriteIds) 40 else 0
-            val listeningScore = ((playCounts[track.id] ?: 0).coerceAtMost(20)) * 2
-            val varietyScore = kotlin.random.Random.nextInt(0, 16)
-            favoriteScore + listeningScore + varietyScore
-        }
-        // Avoid adjacent tracks by the same artist where the library allows it.
-        val chosen = mutableListOf<AudioTrack>()
-        prioritized.forEach { track ->
-            if (chosen.size < 25 && (chosen.lastOrNull()?.artist?.equals(track.artist, ignoreCase = true) != true)) {
-                chosen.add(track)
-            }
-        }
-        if (chosen.size < 25) {
-            prioritized.filterNot { candidate -> chosen.any { it.id == candidate.id } }
-                .take(25 - chosen.size).forEach { chosen.add(it) }
-        }
-
-        val items = chosen.mapNotNull { track -> trackIndexes[track.id]?.let { mediaItems.getOrNull(it) } }
-        if (items.isEmpty()) {
-            errorMessage = "Could not create a DJ mix."
-            return
-        }
-        try {
-            player.setShuffleModeEnabled(false)
-            player.repeatMode = Player.REPEAT_MODE_ALL
-            preferences.edit().putBoolean("shuffle_enabled", false).putInt("repeat_mode", Player.REPEAT_MODE_ALL).apply()
-            player.setMediaItems(items, 0, C.TIME_UNSET)
-            player.prepare()
-            player.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
-            player.play()
-            errorMessage = ""
-            selectedTab = "NowPlaying"
-        } catch (e: Exception) {
-            errorMessage = "Could not start the AI DJ mix."
-        }
-    }
 
     // فیلتر بهینه کتابخانه
 
@@ -954,12 +886,10 @@ fun SilverPlayerApp() {
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
                                     "NowPlaying" -> "NOW PLAYING"
-                                    "Lyrics" -> "SMART LYRICS"
                                     "Themes" -> "CHOOSE YOUR THEME"
                                     "Visualizer" -> "DYNAMIC VISUALIZER"
                                     "Driving" -> "CAR DASHBOARD"
                                     "RoadTrip" -> "SILVER ROAD TRIP"
-                                    "AiDJ" -> "SILVER AI DJ"
                                     "Queue" -> "PLAY QUEUE"
                                     "History" -> "LISTENING HISTORY"
                                     "ForYou" -> "MADE FOR YOU"
@@ -1074,21 +1004,6 @@ fun SilverPlayerApp() {
                         }
                     }
 
-                    if (selectedTab == "Lyrics") {
-                        item(key = "smart_lyrics_screen") {
-                            SmartLyricsScreen(
-                                currentPositionMs = position,
-                                savedLyrics = savedLyrics,
-                                accent = activeTheme.accent,
-                                isLightTheme = activeTheme.id == "light",
-                                themeBackground = activeTheme.background,
-                                onSaveLyrics = {
-                                    savedLyrics = it
-                                    preferences.edit().putString("saved_lrc_lyrics", it).apply()
-                                }
-                            )
-                        }
-                    }
 
                     if (selectedTab == "Driving") {
                         item(key = "driving_mode_screen") {
@@ -1196,17 +1111,6 @@ fun SilverPlayerApp() {
                             }
                         }
                     }
-                    else if (selectedTab == "AiDJ") {
-                        item(key = "ai_dj_screen") {
-                            AiDjScreen(
-                                songCount = audioTracks.size,
-                                favoriteCount = favoriteIds.size,
-                                onSurprise = { playDjMix("surprise") },
-                                onMoodMix = { mood -> playDjMix(mood) },
-                                onNightMode = { playDjMix("night") }
-                            )
-                        }
-                    }
 
                     // صفحه اصلی
 
@@ -1224,7 +1128,6 @@ fun SilverPlayerApp() {
                             ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
                         }
                         item(key = "discover_ai") {
-                            ExploreCard(title = "SILVER AI DJ", subtitle = "Mood mixes and music surprises", icon = Icons.Default.AutoAwesome, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
                         }
                     }
 
@@ -1239,7 +1142,6 @@ fun SilverPlayerApp() {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("QUICK ACCESS", color = activeTheme.accent, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
                                 ExploreCard(title = "Appearance & Themes", subtitle = "Choose from five visual styles", icon = Icons.Default.Palette, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
-                                ExploreCard(title = "Smart Lyrics", subtitle = "Edit and save timed lyrics offline", icon = Icons.Default.Lyrics, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
                                 ExploreCard(title = "Dynamic Visualizer", subtitle = "Open animated playback visualization", icon = Icons.Default.GraphicEq, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Visualizer" })
                                 ExploreCard(title = "Car Dashboard", subtitle = "Large, simplified driving controls", icon = Icons.Default.DirectionsCar, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
                             }
@@ -1261,9 +1163,6 @@ fun SilverPlayerApp() {
                         }
                         item(key = "tools_themes") {
                             ExploreCard(title = "Appearance & Themes", subtitle = "Five styles • " + activeTheme.name + " selected", icon = Icons.Default.Palette, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
-                        }
-                        item(key = "tools_lyrics") {
-                            ExploreCard(title = "Smart Lyrics", subtitle = if (savedLyrics.isBlank()) "Add timed lyrics for offline sync" else "Offline timed lyrics saved", icon = Icons.Default.Lyrics, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Lyrics" })
                         }
                         item(key = "tools_volume") {
                             ExploreCard(title = "Auto Volume Leveling", subtitle = if (volumeLevelingEnabled) "Enabled • soft loudness boost" else "Disabled • keep original output", icon = Icons.AutoMirrored.Filled.VolumeUp, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
@@ -1314,12 +1213,10 @@ fun SilverPlayerApp() {
                         item(key = "home_explore_row_one") {
                             if (compactWidth) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
                                     ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
                                 }
                             } else {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "AiDJ" })
                                     ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.weight(1f), onClick = { selectedTab = "Radio" })
                                 }
                             }
@@ -1531,7 +1428,7 @@ fun SilverPlayerApp() {
                         }
                     }
 
-                    else if (selectedTab in setOf("Driving", "Themes", "Visualizer", "Lyrics", "NowPlaying")) {
+                    else if (selectedTab in setOf("Driving", "Themes", "Visualizer", "NowPlaying")) {
                         // These dedicated screens are rendered above; do not fall through to the library UI.
                     }
 
