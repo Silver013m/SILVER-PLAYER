@@ -1012,6 +1012,7 @@ fun SilverPlayerApp() {
                                 artist = currentArtist,
                                 playing = playing,
                                 accent = activeTheme.accent,
+                                accentContent = if (activeTheme.id == "light") Color.White else Color(0xFF090B0D),
                                 onPlayPause = { controller?.let { if (it.isPlaying) it.pause() else it.play() } },
                                 onNext = { controller?.seekToNextMediaItem() },
                                 onPrevious = { controller?.seekToPreviousMediaItem() },
