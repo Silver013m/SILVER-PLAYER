@@ -26,9 +26,6 @@ import java.net.URLEncoder
 import java.net.URL
 import java.util.Locale
 
-private val RoadPurple = Color(0xFFB44CFF)
-private val RoadBlue = Color(0xFF36CFFF)
-private val RoadMuted = Color(0xFF9995AA)
 
 private data class RoadRoute(val distanceKm: Double, val durationMinutes: Int)
 
@@ -85,7 +82,12 @@ private fun requestRoadRoute(origin: String, destination: String): RoadRoute {
 @Composable
 fun RoadTripScreen(
     audioCount: Int,
-    onCreatePlaylist: (Long) -> Unit
+    onCreatePlaylist: (Long) -> Unit,
+    accent: Color = Color(0xFF36CFFF),
+    themeBackground: Color = Color(0xFF171522),
+    primaryText: Color = Color.White,
+    secondaryText: Color = Color(0xFF9995AA),
+    isLightTheme: Boolean = false
 ) {
     var inputMode by remember { mutableStateOf("manual") }
     var distanceText by remember { mutableStateOf("") }
@@ -116,16 +118,16 @@ fun RoadTripScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+            colors = CardDefaults.cardColors(containerColor = themeBackground),
             shape = RoundedCornerShape(20.dp)
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = RoadBlue, modifier = Modifier.size(28.dp))
+                    Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
                     Column {
-                        Text("SILVER ROAD TRIP", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("Build a soundtrack that matches your drive", color = RoadMuted, fontSize = 11.sp)
+                        Text("SILVER ROAD TRIP", color = primaryText, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Build a soundtrack that matches your drive", color = secondaryText, fontSize = 11.sp)
                     }
                 }
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -149,7 +151,7 @@ fun RoadTripScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = roadFieldColors()
+                        colors = roadFieldColors(accent, secondaryText, primaryText, isLightTheme)
                     )
                     OutlinedTextField(
                         value = speedText,
@@ -158,12 +160,12 @@ fun RoadTripScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = roadFieldColors()
+                        colors = roadFieldColors(accent, secondaryText, primaryText, isLightTheme)
                     )
                     Button(
                         onClick = { calculateManual() },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = RoadPurple)
+                        colors = ButtonDefaults.buttonColors(containerColor = accent)
                     ) { Text("CALCULATE DRIVE TIME") }
                 } else {
                     OutlinedTextField(
@@ -173,7 +175,7 @@ fun RoadTripScreen(
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = roadFieldColors()
+                        colors = roadFieldColors(accent, secondaryText, primaryText, isLightTheme)
                     )
                     OutlinedTextField(
                         value = destination,
@@ -182,7 +184,7 @@ fun RoadTripScreen(
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = roadFieldColors()
+                        colors = roadFieldColors(accent, secondaryText, primaryText, isLightTheme)
                     )
                     Button(
                         onClick = {
@@ -207,12 +209,12 @@ fun RoadTripScreen(
                         },
                         enabled = !loading,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = RoadPurple)
+                        colors = ButtonDefaults.buttonColors(containerColor = accent)
                     ) {
-                        if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                        if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = primaryText, strokeWidth = 2.dp)
                         else Text("FIND ROUTE & TIME")
                     }
-                    Text("Route estimates need an internet connection.", color = RoadMuted, fontSize = 10.sp)
+                    Text("Route estimates need an internet connection.", color = secondaryText, fontSize = 10.sp)
                 }
             }
         }
@@ -225,26 +227,26 @@ fun RoadTripScreen(
             val hours = estimatedMinutes / 60
             val minutes = estimatedMinutes % 60
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF142033)),
+                colors = CardDefaults.cardColors(containerColor = themeBackground.copy(alpha = 0.92f)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("ESTIMATED DRIVE", color = RoadBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("ESTIMATED DRIVE", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     Text(
                         if (hours > 0) "${hours}h ${minutes}m" else "${minutes} min",
-                        color = Color.White,
+                        color = primaryText,
                         fontSize = 30.sp,
                         fontWeight = FontWeight.Bold
                     )
                     route?.let {
-                        Text(String.format(Locale.getDefault(), "Route distance: %.1f km", it.distanceKm), color = RoadMuted, fontSize = 12.sp)
+                        Text(String.format(Locale.getDefault(), "Route distance: %.1f km", it.distanceKm), color = secondaryText, fontSize = 12.sp)
                     }
-                    Text("Your playlist will be assembled from your local music library.", color = RoadMuted, fontSize = 11.sp)
+                    Text("Your playlist will be assembled from your local music library.", color = secondaryText, fontSize = 11.sp)
                     Button(
                         onClick = { onCreatePlaylist(estimatedMinutes * 60_000L) },
                         enabled = audioCount > 0,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = RoadBlue, contentColor = Color(0xFF080812))
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = if (isLightTheme) Color.White else Color(0xFF080812))
                     ) {
                         Icon(Icons.Default.MusicNote, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -258,12 +260,14 @@ fun RoadTripScreen(
 }
 
 @Composable
-private fun roadFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = Color.White,
-    unfocusedTextColor = Color.White,
-    focusedBorderColor = RoadBlue,
-    unfocusedBorderColor = RoadMuted,
-    focusedLabelColor = RoadBlue,
-    unfocusedLabelColor = RoadMuted,
-    cursorColor = RoadBlue
+private fun roadFieldColors(accent: Color, secondaryText: Color, primaryText: Color, isLightTheme: Boolean) = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = primaryText,
+    unfocusedTextColor = primaryText,
+    focusedContainerColor = if (isLightTheme) Color(0xFFF7F8FA) else Color(0xFF10101A),
+    unfocusedContainerColor = if (isLightTheme) Color(0xFFF7F8FA) else Color(0xFF10101A),
+    focusedBorderColor = accent,
+    unfocusedBorderColor = secondaryText,
+    focusedLabelColor = accent,
+    unfocusedLabelColor = secondaryText,
+    cursorColor = accent
 )
