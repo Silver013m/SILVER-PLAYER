@@ -1116,16 +1116,75 @@ fun SilverPlayerApp() {
 
                     else if (selectedTab == "Discover") {
                         item(key = "discover_intro") {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("DISCOVER SOMETHING NEW", color = activeTheme.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                                Text("Music beyond your library.", color = Muted, fontSize = 13.sp)
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (activeTheme.id == "light") Color(0xFFF5F6F8) else Color(0xFF151A1F)
+                                ),
+                                border = BorderStroke(1.dp, activeTheme.accent.copy(alpha = 0.48f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("SILVER • SOUND NETWORK", color = activeTheme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                        Spacer(Modifier.weight(1f))
+                                        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = activeTheme.accent)
+                                    }
+                                    Text(
+                                        "Beyond the dashboard.",
+                                        color = if (activeTheme.id == "light") Color(0xFF202431) else Color(0xFFE7EAED),
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text("Explore online sessions and live stations.", color = Muted, fontSize = 12.sp)
+                                }
                             }
                         }
-                        item(key = "discover_online") {
-                            ExploreCard(title = "Online Music", subtitle = "Search songs and listen to preview clips", icon = Icons.Default.Cloud, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Online" })
-                        }
-                        item(key = "discover_radio") {
-                            ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
+                        item(key = "discover_sources") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Card(
+                                    modifier = Modifier.weight(1f).height(142.dp).clickable { selectedTab = "Online" },
+                                    shape = RoundedCornerShape(15.dp),
+                                    colors = CardDefaults.cardColors(containerColor = if (activeTheme.id == "light") Color.White else Color(0xFF1B2025)),
+                                    border = BorderStroke(1.dp, activeTheme.accent.copy(alpha = 0.42f))
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize().padding(13.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Icon(Icons.Default.Cloud, contentDescription = null, tint = activeTheme.accent, modifier = Modifier.size(27.dp))
+                                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text("ONLINE AUDIO", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            Text("Search & preview", color = Muted, fontSize = 10.sp)
+                                        }
+                                        Text("EXPLORE  →", color = activeTheme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                                    }
+                                }
+                                Card(
+                                    modifier = Modifier.weight(1f).height(142.dp).clickable { selectedTab = "Radio" },
+                                    shape = RoundedCornerShape(15.dp),
+                                    colors = CardDefaults.cardColors(containerColor = if (activeTheme.id == "light") Color.White else Color(0xFF1B2025)),
+                                    border = BorderStroke(1.dp, activeTheme.secondary.copy(alpha = 0.55f))
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize().padding(13.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Icon(Icons.Default.Radio, contentDescription = null, tint = activeTheme.secondary, modifier = Modifier.size(27.dp))
+                                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text("WORLD RADIO", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            Text("Live stations", color = Muted, fontSize = 10.sp)
+                                        }
+                                        Text("TUNE IN  →", color = activeTheme.secondary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                                    }
+                                }
+                            }
                         }
                     }
 
