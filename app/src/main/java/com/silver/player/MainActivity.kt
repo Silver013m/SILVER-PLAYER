@@ -732,7 +732,7 @@ fun SilverPlayerApp() {
                                 sleepTimerJob = null
                                 sleepTimerMinutes = 0
                                 showSleepTimer = false
-                            }) { Text("Cancel active timer", color = Color(0xFFFF6B80)) }
+                            }) { Text("Cancel active timer", color = Color(0xFFC7A45A)) }
                         }
                     }
                 },
@@ -1077,7 +1077,7 @@ fun SilverPlayerApp() {
                                             }
                                             if (index != player.currentMediaItemIndex) {
                                                 IconButton(onClick = { player.seekToDefaultPosition(index); player.play() }) { Icon(Icons.Default.PlayArrow, contentDescription = "Play this track", tint = activeTheme.accent) }
-                                                IconButton(onClick = { player.removeMediaItem(index) }) { Icon(Icons.Default.Close, contentDescription = "Remove from queue", tint = Color(0xFFFF6B80)) }
+                                                IconButton(onClick = { player.removeMediaItem(index) }) { Icon(Icons.Default.Close, contentDescription = "Remove from queue", tint = Color(0xFFC7A45A)) }
                                             } else Text("NOW", color = activeTheme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
@@ -1104,7 +1104,7 @@ fun SilverPlayerApp() {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("RECENTLY PLAYED", color = activeTheme.accent, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { recentlyPlayedIds = emptyList(); preferences.edit().remove("recently_played_ids").apply() }) { Text("CLEAR", color = Color(0xFFFF6B80)) }
+                                    TextButton(onClick = { recentlyPlayedIds = emptyList(); preferences.edit().remove("recently_played_ids").apply() }) { Text("CLEAR", color = Color(0xFFC7A45A)) }
                                 }
                                 if (historyTracks.isEmpty()) Text("Your listening history will appear here.", color = Muted)
                                 historyTracks.forEach { track -> PlaylistTrackRow(track = track, onClick = { playTrack(trackIndexes[track.id] ?: 0); selectedTab = "NowPlaying" }, onRemove = { recentlyPlayedIds = recentlyPlayedIds - track.id; preferences.edit().putString("recently_played_ids", recentlyPlayedIds.joinToString(",")).apply() }, accent = activeTheme.accent, isLightTheme = activeTheme.id == "light") }
@@ -1304,7 +1304,7 @@ fun SilverPlayerApp() {
                                         IconButton(onClick = {
                                             savePlaylists(playlists.filterNot { it.name == playlist.name })
                                         }) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Delete playlist", tint = Color(0xFFFF6B80))
+                                            Icon(Icons.Default.Delete, contentDescription = "Delete playlist", tint = Color(0xFFC7A45A))
                                         }
                                     }
                                 }
@@ -1348,7 +1348,7 @@ fun SilverPlayerApp() {
                                         Icon(Icons.Default.Search, contentDescription = null, tint = activeTheme.accent)
                                     },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = activeTheme.accent,
                                         unfocusedBorderColor = activeTheme.secondary.copy(alpha = 0.55f),
@@ -1379,7 +1379,7 @@ fun SilverPlayerApp() {
                                     fontSize = 11.sp
                                 )
                                 if (onlineError.isNotEmpty()) {
-                                    Text(onlineError, color = Color(0xFFFF6B80), fontSize = 12.sp)
+                                    Text(onlineError, color = Color(0xFFC7A45A), fontSize = 12.sp)
                                 }
                             }
                         }
@@ -1410,7 +1410,7 @@ fun SilverPlayerApp() {
                                     CircularProgressIndicator(color = activeTheme.accent)
                                 }
                                 if (radioError.isNotEmpty()) {
-                                    Text(radioError, color = Color(0xFFFF6B80), fontSize = 12.sp)
+                                    Text(radioError, color = Color(0xFFC7A45A), fontSize = 12.sp)
                                     TextButton(onClick = {
                                         radioStations = emptyList()
                                         loadRadio()
@@ -1514,7 +1514,7 @@ fun SilverPlayerApp() {
 
                                 singleLine = true,
 
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(14.dp),
 
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = activeTheme.accent,
@@ -1601,7 +1601,7 @@ fun SilverPlayerApp() {
 
                             Text(
                                 errorMessage,
-                                color = Color(0xFFFF6B80),
+                                color = Color(0xFFC7A45A),
                                 fontSize = 12.sp
                             )
                         }
@@ -1649,8 +1649,8 @@ fun SilverPlayerApp() {
                 // نوار ناوبری
 
                 NavigationBar(
-                    containerColor = activeTheme.background.copy(alpha = 0.96f),
-                    contentColor = if (activeTheme.id == "light") Color(0xFF202431) else Color.White
+                    containerColor = if (activeTheme.id == "light") Color(0xFFF5F6F8) else Color(0xFF101418),
+                    contentColor = if (activeTheme.id == "light") Color(0xFF202431) else Color(0xFFE4E8EB)
                 ) {
                     val tabs = listOf(
                         Triple("Home", Icons.Default.Home, "Home"),
@@ -1699,7 +1699,7 @@ fun AudioTrackRow(
     isLightTheme: Boolean = false
 ) {
     val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1B2025)
-    val softSurface = if (isLightTheme) Color(0xFFF0F2F6) else Color(0xFF29203D)
+    val softSurface = if (isLightTheme) Color(0xFFF0F2F6) else Color(0xFF252B31)
     val primaryText = if (isLightTheme) Color(0xFF202431) else Color.White
     val secondaryText = if (isLightTheme) Color(0xFF687080) else Muted
 
@@ -1719,7 +1719,7 @@ fun AudioTrackRow(
 
         border = BorderStroke(
             1.dp,
-            accent.copy(alpha = 0.24f)
+            accent.copy(alpha = 0.32f)
         )
     ) {
 
@@ -1786,7 +1786,7 @@ fun AudioTrackRow(
                     contentDescription = "Favorite",
 
                     tint = if (isFavorite)
-                        Color(0xFFFF4F83)
+                        Color(0xFFC7A45A)
                     else
                         Muted
                 )
@@ -1813,7 +1813,7 @@ fun ExploreCard(
     onClick: () -> Unit = {}
 ) {
 
-    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
+    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1B2025)
     val titleColor = if (isLightTheme) Color(0xFF20232B) else Color.White
     val subtitleColor = if (isLightTheme) Color(0xFF687080) else Muted
 
@@ -1824,7 +1824,7 @@ fun ExploreCard(
                 onClick()
             },
 
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(14.dp),
 
         colors = CardDefaults.cardColors(
             containerColor = cardSurface
@@ -1917,7 +1917,7 @@ fun MiniPlayer(
                 horizontal = 12.dp,
                 vertical = 8.dp
             )
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(
                 Brush.horizontalGradient(
                     listOf(
@@ -1929,7 +1929,7 @@ fun MiniPlayer(
             .border(
                 1.dp,
                 accent.copy(alpha = 0.4f),
-                RoundedCornerShape(18.dp)
+                RoundedCornerShape(14.dp)
             )
             .padding(
                 horizontal = 12.dp,
@@ -2071,7 +2071,7 @@ private fun PlaylistTrackRow(
     accent: Color = NeonBlue,
     isLightTheme: Boolean = false
 ) {
-    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
+    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1B2025)
     val primaryText = if (isLightTheme) Color(0xFF202431) else Color.White
     val secondaryText = if (isLightTheme) Color(0xFF687080) else Muted
     Card(
@@ -2091,7 +2091,7 @@ private fun PlaylistTrackRow(
             }
             Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = accent)
             IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Delete, contentDescription = "Remove from playlist", tint = Color(0xFFFF6B80))
+                Icon(Icons.Default.Delete, contentDescription = "Remove from playlist", tint = Color(0xFFC7A45A))
             }
         }
     }
