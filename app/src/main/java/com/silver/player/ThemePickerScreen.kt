@@ -31,11 +31,11 @@ data class SilverThemeOption(
 )
 
 val silverThemes = listOf(
-    SilverThemeOption("premium", "Premium Dark", "Black • Gold • Silver", Color(0xFF080812), Color(0xFFFFC857), Color(0xFFC5C7D0)),
+    SilverThemeOption("premium", "Automotive Gold", "Obsidian • Brushed Silver • Champagne Gold", Color(0xFF090B0D), Color(0xFFC7A45A), Color(0xFFB8C0C8)),
     SilverThemeOption("neon", "Neon Future", "Midnight • Cyan • Blue", Color(0xFF071525), Color(0xFF36CFFF), Color(0xFF658BFF)),
     SilverThemeOption("light", "Minimal Light", "Clean • White • Graphite", Color(0xFFF0F1F4), Color(0xFF303846), Color(0xFF697386)),
     SilverThemeOption("purple", "Luxury Purple", "Deep Purple • Silver", Color(0xFF170D20), Color(0xFFC77DFF), Color(0xFFC5C7D0)),
-    SilverThemeOption("peugeot405", "Peugeot 405", "Metallic Red • Graphite • Silver", Color(0xFF16090B), Color(0xFFE53935), Color(0xFFC5C7D0))
+    SilverThemeOption("peugeot405", "Peugeot 405", "Graphite • Metallic Silver • Classic Gold", Color(0xFF101316), Color(0xFFC7A45A), Color(0xFFB8C0C8))
 )
 
 @Composable
