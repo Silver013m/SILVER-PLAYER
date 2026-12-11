@@ -31,11 +31,11 @@ data class SilverThemeOption(
 )
 
 val silverThemes = listOf(
-    SilverThemeOption("premium", "Premium Dark", "Black • Gold • Silver", Color(0xFF080812), Color(0xFFFFC857), Color(0xFFC5C7D0)),
+    SilverThemeOption("premium", "Luxury Silver", "Deep Black • Metallic Silver • Gold", Color(0xFF07090B), Color(0xFFD6A84B), Color(0xFFC7CDD2)),
     SilverThemeOption("neon", "Neon Future", "Midnight • Cyan • Blue", Color(0xFF071525), Color(0xFF36CFFF), Color(0xFF658BFF)),
     SilverThemeOption("light", "Minimal Light", "Clean • White • Graphite", Color(0xFFF0F1F4), Color(0xFF303846), Color(0xFF697386)),
     SilverThemeOption("purple", "Luxury Purple", "Deep Purple • Silver", Color(0xFF170D20), Color(0xFFC77DFF), Color(0xFFC5C7D0)),
-    SilverThemeOption("peugeot405", "Peugeot 405", "Metallic Red • Graphite • Silver", Color(0xFF16090B), Color(0xFFE53935), Color(0xFFC5C7D0))
+    SilverThemeOption("peugeot405", "Peugeot 405 Reborn", "Automotive • Performance • Black / Silver / Gold", Color(0xFF07090B), Color(0xFFD6A84B), Color(0xFFC7CDD2))
 )
 
 @Composable
@@ -103,7 +103,7 @@ private fun Peugeot405ThemePreview() {
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF4A1115), Color(0xFF1D0B0D), Color(0xFF0C090A))
+                        listOf(Color(0xFF30363B), Color(0xFF151A1E), Color(0xFF07090B))
                     )
                 )
                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -180,8 +180,8 @@ private fun Peugeot405ThemePreview() {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("PEUGEOT 405", color = Color(0xFFFFDAD8), fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 2.sp)
-            Text("1987 — 1997 • CLASSIC EDITION", color = Color(0xFFE58B8B), fontSize = 8.sp, letterSpacing = 0.7.sp)
+            Text("PEUGEOT 405", color = Color(0xFFE5C477), fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 2.sp)
+            Text("1987 — 1997 • PERFORMANCE EDITION", color = Color(0xFFC7CDD2), fontSize = 8.sp, letterSpacing = 0.7.sp)
         }
     }
 }
