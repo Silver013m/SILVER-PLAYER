@@ -83,11 +83,11 @@ fun NowPlayingScreen(
     onSleepTimer: () -> Unit,
     themeAccent: Color = Color(0xFF36CFFF),
     isLightTheme: Boolean = false,
-    themeBackground: Color = Color(0xFF171522)
+    themeBackground: Color = Color(0xFF090B0D)
 ) {
     val primaryText = if (isLightTheme) Color(0xFF20232A) else Color.White
-    val secondaryText = if (isLightTheme) Color(0xFF626B78) else Color(0xFF9995AA)
-    val panelSurface = if (isLightTheme) Color(0xFFFFFFFF) else themeBackground.copy(alpha = 0.94f)
+    val secondaryText = if (isLightTheme) Color(0xFF626B78) else Color(0xFF9AA3AC)
+    val panelSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF151A1F)
     var seekValue by remember(position, duration) {
         mutableFloatStateOf(position.toFloat().coerceIn(0f, duration.coerceAtLeast(1L).toFloat()))
     }
@@ -181,9 +181,9 @@ fun NowPlayingScreen(
             modifier = Modifier.widthIn(max = artworkMaxWidth).fillMaxWidth()
                 .padding(horizontal = if (compactScreen) 4.dp else 14.dp).aspectRatio(1f)
                 .align(Alignment.CenterHorizontally)
-                .clip(RoundedCornerShape(30.dp))
-                .background(Brush.linearGradient(listOf(animatedAccent.copy(alpha = 0.48f), themeBackground, themeBackground.copy(alpha = 0.72f))))
-                .border(1.dp, animatedAccent.copy(alpha = 0.62f), RoundedCornerShape(30.dp)),
+                .clip(RoundedCornerShape(18.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF343B42), Color(0xFF11161B), Color(0xFF252B31))))
+                .border(1.dp, Color(0xFFC7A45A).copy(alpha = 0.72f), RoundedCornerShape(30.dp)),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -204,7 +204,7 @@ fun NowPlayingScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         modifier = Modifier.size(126.dp).clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(themeAccent, themeAccent))),
+                            .background(Brush.linearGradient(listOf(Color(0xFFC7A45A), Color(0xFF8F969D)))),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Default.MusicNote, contentDescription = null, tint = primaryText, modifier = Modifier.size(72.dp))
@@ -234,7 +234,7 @@ fun NowPlayingScreen(
             onValueChangeFinished = { onSeek(seekValue.toLong()) },
             valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
             enabled = duration > 0,
-            colors = SliderDefaults.colors(thumbColor = animatedAccent, activeTrackColor = animatedAccent, inactiveTrackColor = Color(0xFF494052))
+            colors = SliderDefaults.colors(thumbColor = animatedAccent, activeTrackColor = animatedAccent, inactiveTrackColor = Color(0xFF4A535C))
         )
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatDuration(position), color = themeAccent, fontSize = 11.sp)
@@ -294,15 +294,15 @@ fun NowPlayingScreen(
         Spacer(Modifier.height(14.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = panelSurface),
-            border = androidx.compose.foundation.BorderStroke(1.dp, animatedAccent.copy(alpha = 0.28f))
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB8C0C8).copy(alpha = 0.32f))
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Speed, contentDescription = null, tint = themeAccent, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("PLAYBACK SPEED", color = secondaryText, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                    Text("DRIVE AUDIO • PLAYBACK SPEED", color = secondaryText, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     Text("${speed}x", color = themeAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
@@ -320,7 +320,7 @@ fun NowPlayingScreen(
                     Icon(Icons.Default.Bedtime, contentDescription = null, tint = themeAccent, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("SLEEP TIMER", color = primaryText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("AUTO STOP TIMER", color = primaryText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(if (sleepTimerMinutes > 0) "Playback stops in $sleepTimerMinutes minutes" else "Automatically stop playback", color = secondaryText, fontSize = 10.sp)
                     }
                     TextButton(onClick = onSleepTimer) {
