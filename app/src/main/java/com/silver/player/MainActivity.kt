@@ -51,10 +51,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.style.TextOverflow
 
-private val Background = Color(0xFF080812)
-private val NeonPurple = Color(0xFFB44CFF)
-private val NeonBlue = Color(0xFF36CFFF)
-private val Muted = Color(0xFF9995AA)
+private val Background = Color(0xFF090B0D)
+private val NeonPurple = Color(0xFFC7A45A)
+private val NeonBlue = Color(0xFFB8C0C8)
+private val Muted = Color(0xFF8D969F)
 
 data class AudioTrack(
     val id: Long,
@@ -1698,7 +1698,7 @@ fun AudioTrackRow(
     accent: Color = NeonPurple,
     isLightTheme: Boolean = false
 ) {
-    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171522)
+    val cardSurface = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1B2025)
     val softSurface = if (isLightTheme) Color(0xFFF0F2F6) else Color(0xFF29203D)
     val primaryText = if (isLightTheme) Color(0xFF202431) else Color.White
     val secondaryText = if (isLightTheme) Color(0xFF687080) else Muted
@@ -1886,11 +1886,11 @@ fun MiniPlayer(
     accent: Color = NeonBlue,
     isLightTheme: Boolean = false
 ) {
-    val panelStart = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF251438)
-    val panelEnd = if (isLightTheme) Color(0xFFF0F2F6) else Color(0xFF142033)
+    val panelStart = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF171B20)
+    val panelEnd = if (isLightTheme) Color(0xFFF0F2F6) else Color(0xFF252B31)
     val primaryText = if (isLightTheme) Color(0xFF202431) else Color.White
     val secondaryText = if (isLightTheme) Color(0xFF687080) else Muted
-    val inactiveTrack = if (isLightTheme) Color(0xFFD8DDE6) else Color(0xFF494052)
+    val inactiveTrack = if (isLightTheme) Color(0xFFD8DDE6) else Color(0xFF48515A)
 
     var dragging by remember {
         mutableStateOf(false)
