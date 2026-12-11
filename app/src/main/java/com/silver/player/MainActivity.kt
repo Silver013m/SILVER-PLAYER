@@ -1127,8 +1127,6 @@ fun SilverPlayerApp() {
                         item(key = "discover_radio") {
                             ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
                         }
-                        item(key = "discover_ai") {
-                        }
                     }
 
                     else if (selectedTab == "Tools") {
