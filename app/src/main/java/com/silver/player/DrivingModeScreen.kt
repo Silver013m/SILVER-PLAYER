@@ -34,8 +34,8 @@ fun DrivingModeScreen(
     secondaryText: Color = Color(0xFF9995AA)
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onExit) {
@@ -50,11 +50,11 @@ fun DrivingModeScreen(
         }
 
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val wideLayout = maxWidth >= 600.dp
+            val wideLayout = maxWidth >= 520.dp
             if (wideLayout) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TrackInfoCard(
@@ -82,7 +82,7 @@ fun DrivingModeScreen(
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     TrackInfoCard(
                         title = title,
@@ -112,7 +112,7 @@ fun DrivingModeScreen(
             "Use voice control or stop safely before interacting with your phone.",
             modifier = Modifier.align(Alignment.CenterHorizontally),
             color = Color(0xFF9995AA),
-            fontSize = 12.sp
+            fontSize = 10.sp
         )
     }
 }
@@ -132,14 +132,14 @@ private fun TrackInfoCard(
         shape = RoundedCornerShape(24.dp)
     ) {
         Column(
-            Modifier.padding(horizontal = 20.dp, vertical = 26.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 title,
                 color = primaryText,
-                fontSize = 23.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -171,30 +171,30 @@ private fun PlaybackControls(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FilledTonalButton(
             onClick = onPrevious,
-            modifier = Modifier.weight(1f).height(if (compact) 76.dp else 84.dp),
+            modifier = Modifier.weight(1f).height(if (compact) 68.dp else 76.dp),
             shape = RoundedCornerShape(20.dp),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = controlSurface.copy(alpha = 0.96f),
                 contentColor = controlContent
             )
         ) {
-            Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(38.dp))
+            Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(34.dp))
         }
         Button(
             onClick = onPlayPause,
-            modifier = Modifier.weight(1.25f).height(if (compact) 88.dp else 100.dp),
+            modifier = Modifier.weight(1.25f).height(if (compact) 78.dp else 88.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accentContent)
         ) {
             Icon(
                 if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                 contentDescription = if (playing) "Pause" else "Play",
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(42.dp)
             )
         }
         FilledTonalButton(
