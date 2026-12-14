@@ -21,6 +21,17 @@ fun formatDuration(milliseconds: Long): String {
     }
 }
 
+fun advanceCrossfadeElapsed(
+    elapsedMediaMs: Long,
+    wallClockDeltaMs: Long,
+    playbackSpeed: Float
+): Long {
+    val safeElapsed = elapsedMediaMs.coerceAtLeast(0L)
+    val safeDelta = wallClockDeltaMs.coerceAtLeast(0L)
+    val safeSpeed = if (playbackSpeed.isFinite()) playbackSpeed.coerceAtLeast(0f) else 1f
+    return safeElapsed + (safeDelta.toDouble() * safeSpeed).toLong()
+}
+
 data class CrossfadeGains(val outgoing: Float, val incoming: Float)
 
 fun calculateCrossfadeGains(progress: Float): CrossfadeGains {
