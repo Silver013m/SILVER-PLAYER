@@ -206,7 +206,11 @@ class PlaybackService : MediaSessionService() {
 
         val now = SystemClock.elapsedRealtime()
         if (crossfadeLastTickMs != 0L) {
-            crossfadeElapsedMs += (now - crossfadeLastTickMs).coerceIn(0L, 100L)
+            crossfadeElapsedMs = advanceCrossfadeElapsed(
+                elapsedMediaMs = crossfadeElapsedMs,
+                wallClockDeltaMs = now - crossfadeLastTickMs,
+                playbackSpeed = player.playbackParameters.speed
+            )
         }
         crossfadeLastTickMs = now
         val progress = (crossfadeElapsedMs.toFloat() / crossfadeDurationMs).coerceIn(0f, 1f)
