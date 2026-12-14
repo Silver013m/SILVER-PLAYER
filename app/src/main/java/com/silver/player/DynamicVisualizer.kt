@@ -23,7 +23,6 @@ fun DynamicVisualizer(
     accent: Color = Color(0xFF36CFFF),
     liveLevels: List<Float> = emptyList()
 ) {
-    val transition = rememberInfiniteTransition(label = "silverVisualizer")
     Row(
         modifier = modifier.fillMaxWidth().height(110.dp),
         horizontalArrangement = Arrangement.Center,
@@ -31,30 +30,56 @@ fun DynamicVisualizer(
     ) {
         repeat(24) { index ->
             val low = 0.10f + (index % 4) * 0.02f
-            val animatedHeight by transition.animateFloat(
-                initialValue = low,
-                targetValue = 0.32f + ((index * 7) % 10) * 0.055f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 380 + (index % 7) * 90, delayMillis = index * 19),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "visualizerBar$index"
-            )
             val measured = liveLevels.getOrNull(index)?.coerceIn(0f, 1f)
-            val height = when {
-                playing && measured != null -> 0.08f + measured * 0.92f
-                playing -> animatedHeight
-                else -> low
+
+            when {
+                playing && measured == null -> {
+                    AnimatedVisualizerBar(index = index, low = low, accent = accent)
+                }
+                else -> {
+                    val height = if (playing) 0.08f + (measured ?: 0f) * 0.92f else low
+                    VisualizerBar(height = height, accent = accent)
+                }
             }
-            Box(
-                Modifier.padding(horizontal = 2.dp)
-                    .width(5.dp)
-                    .height((height * 100f).dp)
-                    .background(
-                        Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)),
-                        RoundedCornerShape(5.dp)
-                    )
-            )
         }
     }
+}
+
+@Composable
+private fun AnimatedVisualizerBar(
+    index: Int,
+    low: Float,
+    accent: Color
+) {
+    val transition = rememberInfiniteTransition(label = "silverVisualizerBar$index")
+    val animatedHeight by transition.animateFloat(
+        initialValue = low,
+        targetValue = 0.32f + ((index * 7) % 10) * 0.055f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 380 + (index % 7) * 90,
+                delayMillis = index * 19
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "visualizerBar$index"
+    )
+    VisualizerBar(height = animatedHeight, accent = accent)
+}
+
+@Composable
+private fun VisualizerBar(
+    height: Float,
+    accent: Color
+) {
+    Box(
+        Modifier
+            .padding(horizontal = 2.dp)
+            .width(5.dp)
+            .height((height.coerceIn(0f, 1f) * 100f).dp)
+            .background(
+                Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)),
+                RoundedCornerShape(5.dp)
+            )
+    )
 }
