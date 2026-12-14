@@ -199,7 +199,7 @@ private fun PlaybackControls(
         }
         FilledTonalButton(
             onClick = onNext,
-            modifier = Modifier.weight(1f).height(if (compact) 76.dp else 84.dp),
+            modifier = Modifier.weight(1f).height(if (compact) 68.dp else 76.dp),
             shape = RoundedCornerShape(20.dp),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = controlSurface.copy(alpha = 0.96f),
