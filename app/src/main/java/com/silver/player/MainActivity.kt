@@ -821,6 +821,7 @@ fun SilverPlayerApp() {
 
                     // سربرگ
 
+                    if (selectedTab != "Driving") {
                     item(key = "header") {
 
                         Row(
@@ -871,8 +872,11 @@ fun SilverPlayerApp() {
                         }
                     }
 
+                    }
+
                     // عنوان صفحه
 
+                    if (selectedTab != "Driving") {
                     item(key = "page_title") {
 
                         Column {
@@ -918,6 +922,8 @@ fun SilverPlayerApp() {
                                 fontSize = 13.sp
                             )
                         }
+                    }
+
                     }
 
                     if (selectedTab == "RoadTrip") {
@@ -1764,6 +1770,8 @@ fun SilverPlayerApp() {
                     }
                 }
 
+                // Hide global playback chrome while the dedicated car dashboard is open.
+                if (selectedTab != "Driving") {
                 // مینی پلیر
 
                 MiniPlayer(
@@ -1798,9 +1806,11 @@ fun SilverPlayerApp() {
                     isLightTheme = activeTheme.id == "light"
                 )
 
+                }
+
                 // نوار ناوبری
 
-                NavigationBar(
+                if (selectedTab != "Driving") NavigationBar(
                     containerColor = if (activeTheme.id == "light") Color(0xFFF5F6F8) else Color(0xFF101418),
                     contentColor = if (activeTheme.id == "light") Color(0xFF202431) else Color(0xFFE4E8EB)
                 ) {
