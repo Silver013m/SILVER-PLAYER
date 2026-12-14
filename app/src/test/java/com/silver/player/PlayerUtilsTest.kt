@@ -39,6 +39,20 @@ class PlayerUtilsTest {
     }
 
     @Test
+    fun crossfadeProgressTracksPlaybackSpeed() {
+        assertEquals(1_000L, advanceCrossfadeElapsed(0L, 1_000L, 1f))
+        assertEquals(2_000L, advanceCrossfadeElapsed(0L, 1_000L, 2f))
+        assertEquals(500L, advanceCrossfadeElapsed(0L, 1_000L, 0.5f))
+    }
+
+    @Test
+    fun crossfadeElapsedIgnoresNegativeDeltaAndHandlesInvalidSpeed() {
+        assertEquals(250L, advanceCrossfadeElapsed(250L, -100L, 2f))
+        assertEquals(1_250L, advanceCrossfadeElapsed(250L, 1_000L, Float.NaN))
+        assertEquals(250L, advanceCrossfadeElapsed(250L, 1_000L, -1f))
+    }
+
+    @Test
     fun fftAnalyzerReturnsOneNormalizedLevelPerBar() {
         val silent = calculateFftLevels(ByteArray(1024))
         assertEquals(24, silent.size)
