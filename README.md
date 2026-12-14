@@ -7,7 +7,7 @@ A modern Android music player built with Kotlin and Jetpack Compose.
 - Local music library with Android media access and library refresh.
 - Playback controls, queue/playlist support, favorites, and persistent playlists.
 - Background playback through Media3 ExoPlayer and a MediaSession service.
-- Theme selection: Premium Dark, Neon Future, Minimal Light, Luxury Purple, and Peugeot 405 Red.
+- Theme selection: Premium Dark, Neon Future, Minimal Light, and Peugeot 405 Red.
 - Live audio visualizer using Android's audio-effect API when the device permits it.
 - Smart Crossfade with a 3.5-second equal-power transition between consecutive tracks.
 - Driving Mode, Road Trip playlist planning, and home-screen playback widget.
