@@ -83,12 +83,12 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
     val primaryText = if (isLightTheme) Color(0xFF202431) else Color.White
     val secondaryText = if (isLightTheme) Color(0xFF687080) else Color(0xFF9BA3AC)
 
-    fun submitSearch(text: String) {
+    fun submitSearch(text: String, pageJustFinished: Boolean = false) {
         val clean = text.trim()
         if (clean.isBlank()) return
         query = clean
         voiceError = ""
-        if (pageLoading || webView == null) {
+        if ((!pageJustFinished && pageLoading) || webView == null) {
             pendingQuery = clean
             return
         }
@@ -279,17 +279,21 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = true
+                    settings.loadsImagesAutomatically = true
+                    settings.mediaPlaybackRequiresUserGesture = false
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
                     settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                     settings.javaScriptCanOpenWindowsAutomatically = false
+                    android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+                    android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                             if (!request.isForMainFrame) return false
-                            val uri = request.url
-                            return uri.scheme != "https" || !isAllowedIranianMusicHost(uri.host, currentSource)
+                            // Allow HTTPS redirects used by provider login and player flows.
+                            // Non-HTTPS top-level navigation remains blocked.
+                            return request.url.scheme != "https"
                         }
                         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                             pageLoading = true
@@ -300,13 +304,21 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
                             val queued = pendingQuery
                             if (!queued.isNullOrBlank()) {
                                 pendingQuery = null
-                                submitSearch(queued)
+                                submitSearch(queued, pageJustFinished = true)
                             }
                         }
                         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                             if (request.isForMainFrame) {
                                 pageLoading = false
                                 pageError = true
+                                voiceError = "خطای اتصال به سایت (" + error.errorCode + "). اتصال اینترنت یا دسترسی سایت را بررسی کن."
+                            }
+                        }
+                        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: android.webkit.WebResourceResponse) {
+                            if (request.isForMainFrame) {
+                                pageLoading = false
+                                pageError = true
+                                voiceError = "سایت پاسخ خطا داد: HTTP " + errorResponse.statusCode
                             }
                         }
                     }
