@@ -1,7 +1,18 @@
 package com.silver.player
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -46,6 +57,21 @@ private fun isAllowedIranianMusicHost(host: String?, source: IranianMusicSource)
 @Composable
 fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var microphoneGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+    }
+    var listening by remember { mutableStateOf(false) }
+    var voiceStatus by remember { mutableStateOf("در انتظار اجازه میکروفون") }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        microphoneGranted = granted
+        voiceStatus = if (granted) "آماده دریافت نام آهنگ" else "برای جست‌وجوی خودکار باید اجازه میکروفون داده شود."
+    }
+    LaunchedEffect(Unit) {
+        if (!microphoneGranted) permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
     var selectedSource by remember { mutableStateOf(iranianMusicSources.first()) }
     var query by remember { mutableStateOf("") }
     var pendingQuery by remember { mutableStateOf<String?>(null) }
@@ -99,31 +125,95 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
         }
     }
 
-    val speechLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
-        if (!spoken.isNullOrBlank()) submitSearch(spoken)
-        else voiceError = "فرمان صوتی تشخیص داده نشد."
-    }
-
-    fun startVoiceSearch() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "نام آهنگ یا خواننده را بگو")
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+    val latestSubmitSearch = rememberUpdatedState<(String) -> Unit>({ submitSearch(it) })
+    DisposableEffect(lifecycleOwner, microphoneGranted) {
+        if (!microphoneGranted || !SpeechRecognizer.isRecognitionAvailable(context)) {
+            voiceStatus = if (!microphoneGranted) "اجازه میکروفون لازم است" else "تشخیص گفتار در این دستگاه در دسترس نیست"
+            onDispose { }
+        } else {
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+            val handler = Handler(Looper.getMainLooper())
+            var active = false
+            var disposed = false
+            lateinit var beginListening: () -> Unit
+            val restart = Runnable { if (active && !disposed) beginListening() }
+            beginListening = {
+                if (active && !disposed) {
+                    runCatching {
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                        }
+                        recognizer.startListening(intent)
+                        listening = true
+                        voiceStatus = "در حال گوش‌دادن؛ نام آهنگ یا خواننده را بگو"
+                    }.onFailure {
+                        listening = false
+                        voiceStatus = "شروع میکروفون ناموفق بود"
+                    }
+                }
+            }
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { listening = true }
+                override fun onBeginningOfSpeech() { voiceStatus = "صدایت دریافت شد…" }
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() { listening = false }
+                override fun onError(error: Int) {
+                    listening = false
+                    if (active && !disposed) handler.postDelayed(restart, 650)
+                }
+                override fun onResults(results: Bundle?) {
+                    listening = false
+                    val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                    if (!spoken.isNullOrBlank()) latestSubmitSearch.value(spoken)
+                    if (active && !disposed) handler.postDelayed(restart, 500)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> {
+                        active = true
+                        handler.removeCallbacks(restart)
+                        beginListening()
+                    }
+                    Lifecycle.Event.ON_STOP -> {
+                        active = false
+                        handler.removeCallbacks(restart)
+                        runCatching { recognizer.cancel() }
+                        listening = false
+                        voiceStatus = "شنود با خروج از برنامه متوقف شد"
+                    }
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                active = true
+                beginListening()
+            }
+            onDispose {
+                disposed = true
+                active = false
+                handler.removeCallbacks(restart)
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                runCatching { recognizer.cancel(); recognizer.destroy() }
+                listening = false
+            }
         }
-        runCatching { speechLauncher.launch(intent) }
-            .onFailure { voiceError = "سرویس تشخیص گفتار فارسی در این دستگاه در دسترس نیست." }
     }
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("جست‌وجوی صوتی موسیقی ایرانی", color = primaryText, style = MaterialTheme.typography.titleMedium)
         Text(
-            "نام آهنگ یا خواننده را بگو؛ جست‌وجو در وب‌سایت رسمی هر سرویس انجام می‌شود و پخش از پلیر خود همان سرویس داخل برنامه صورت می‌گیرد.",
+            "نام آهنگ یا خواننده را بگو؛ میکروفون فقط هنگام بازبودن این صفحه و فعال‌بودن برنامه کار می‌کند.",
             color = secondaryText, style = MaterialTheme.typography.bodySmall
         )
+        Text(voiceStatus, color = if (listening) accent else secondaryText, style = MaterialTheme.typography.labelSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             iranianMusicSources.forEach { source ->
                 FilterChip(
@@ -160,12 +250,13 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
                 Text("جست‌وجو")
             }
             OutlinedButton(
-                onClick = { startVoiceSearch() }, modifier = Modifier.weight(1f),
-                border = BorderStroke(1.dp, accent)
+                onClick = { if (!microphoneGranted) permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                modifier = Modifier.weight(1f), border = BorderStroke(1.dp, accent),
+                enabled = !microphoneGranted
             ) {
                 Icon(Icons.Default.Mic, contentDescription = null, tint = accent)
                 Spacer(Modifier.width(6.dp))
-                Text("فرمان صوتی", color = primaryText)
+                Text(if (microphoneGranted) "میکروفون خودکار" else "فعال‌سازی میکروفون", color = primaryText)
             }
         }
         if (voiceError.isNotBlank()) {
