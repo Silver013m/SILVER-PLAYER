@@ -1,0 +1,143 @@
+package com.silver.player
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.Player
+
+@Composable
+fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestPlayer by rememberUpdatedState(player)
+    var microphoneGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { microphoneGranted = it }
+
+    LaunchedEffect(enabled) {
+        if (enabled && !microphoneGranted) permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    DisposableEffect(enabled, microphoneGranted, lifecycleOwner) {
+        if (!enabled || !microphoneGranted || !SpeechRecognizer.isRecognitionAvailable(context)) {
+            onDispose { }
+        } else {
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+            val handler = Handler(Looper.getMainLooper())
+            var active = false
+            var disposed = false
+            lateinit var startListening: () -> Unit
+            val restart = Runnable { if (active && !disposed) startListening() }
+
+            fun handleCommand(raw: String) {
+                val command = raw.lowercase()
+                    .replace("‌", "")
+                    .replace(" ", "")
+                    .replace("ي", "ی")
+                    .replace("ك", "ک")
+                val current = latestPlayer
+                when {
+                    listOf("آهنگبعدی", "بعدی", "بروبعد", "بعد").any(command::contains) ->
+                        current?.seekToNextMediaItem()
+                    listOf("آهنگقبلی", "قبلی", "بروقبل").any(command::contains) -> {
+                        if ((current?.currentPosition ?: 0L) > 3000L) current?.seekTo(0L)
+                        else current?.seekToPreviousMediaItem()
+                    }
+                    listOf("توقف", "قطعپخش", "مکث", "وایسا").any(command::contains) ->
+                        current?.pause()
+                    listOf("ادامهپخش", "ادامه", "پخشکن", "شروعپخش").any(command::contains) ->
+                        current?.play()
+                    listOf("صدازیاد", "بلندتر", "ولومزیاد").any(command::contains) ->
+                        current?.let { it.volume = (it.volume + 0.1f).coerceAtMost(1f) }
+                    listOf("صداکم", "آرومتر", "ولومکم").any(command::contains) ->
+                        current?.let { it.volume = (it.volume - 0.1f).coerceAtLeast(0f) }
+                }
+            }
+
+            startListening = {
+                if (active && !disposed) {
+                    runCatching {
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                        }
+                        recognizer.startListening(intent)
+                    }
+                }
+            }
+
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onError(error: Int) {
+                    if (active && !disposed) handler.postDelayed(restart, 700)
+                }
+                override fun onResults(results: Bundle?) {
+                    val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    if (!spoken.isNullOrBlank()) handleCommand(spoken)
+                    if (active && !disposed) handler.postDelayed(restart, 450)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> {
+                        active = true
+                        handler.removeCallbacks(restart)
+                        startListening()
+                    }
+                    Lifecycle.Event.ON_STOP -> {
+                        active = false
+                        handler.removeCallbacks(restart)
+                        runCatching { recognizer.cancel() }
+                    }
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                active = true
+                startListening()
+            }
+            onDispose {
+                disposed = true
+                active = false
+                handler.removeCallbacks(restart)
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                runCatching { recognizer.cancel(); recognizer.destroy() }
+            }
+        }
+    }
+}
