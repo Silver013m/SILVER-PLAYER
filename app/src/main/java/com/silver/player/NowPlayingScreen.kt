@@ -1,6 +1,7 @@
 package com.silver.player
 
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.animation.core.RepeatMode
@@ -288,6 +289,44 @@ fun NowPlayingScreen(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
+        }
+
+        // System media volume controls (independent from playback seek controls)
+        val audioManager = remember(context) {
+            context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+        }
+        val maxMediaVolume = remember(audioManager) {
+            audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        }
+        var mediaVolume by remember(audioManager) {
+            mutableIntStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = {
+                audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                mediaVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            }) {
+                Icon(Icons.Default.VolumeDown, contentDescription = "Decrease volume", tint = secondaryText)
+            }
+            Slider(
+                value = mediaVolume.toFloat(),
+                onValueChange = { value ->
+                    mediaVolume = value.toInt().coerceIn(0, maxMediaVolume)
+                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, mediaVolume, 0)
+                },
+                valueRange = 0f..maxMediaVolume.toFloat(),
+                modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(thumbColor = animatedAccent, activeTrackColor = animatedAccent)
+            )
+            IconButton(onClick = {
+                audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                mediaVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            }) {
+                Icon(Icons.Default.VolumeUp, contentDescription = "Increase volume", tint = secondaryText)
             }
         }
 
