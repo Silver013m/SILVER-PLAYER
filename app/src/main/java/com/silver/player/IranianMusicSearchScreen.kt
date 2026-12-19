@@ -73,6 +73,7 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
         if (!microphoneGranted) permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
     var selectedSource by remember { mutableStateOf(iranianMusicSources.first()) }
+    val currentSource by rememberUpdatedState(selectedSource)
     var query by remember { mutableStateOf("") }
     var pendingQuery by remember { mutableStateOf<String?>(null) }
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -286,8 +287,9 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                            if (!request.isForMainFrame) return false
                             val uri = request.url
-                            return uri.scheme != "https" || !isAllowedIranianMusicHost(uri.host, selectedSource)
+                            return uri.scheme != "https" || !isAllowedIranianMusicHost(uri.host, currentSource)
                         }
                         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                             pageLoading = true
