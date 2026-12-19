@@ -889,6 +889,7 @@ fun SilverPlayerApp() {
                                     "Favorites" -> "FAVORITES"
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
+                                    "IranianSearch" -> "IRANIAN VOICE SEARCH"
                                     "NowPlaying" -> "NOW PLAYING"
                                     "Themes" -> "CHOOSE YOUR THEME"
                                     "Visualizer" -> "DYNAMIC VISUALIZER"
@@ -1402,6 +1403,15 @@ fun SilverPlayerApp() {
 
                     // جستجوی آنلاین موسیقی و رادیوی اینترنتی
 
+                    else if (selectedTab == "IranianSearch") {
+                        item(key = "iranian_voice_search") {
+                            IranianMusicVoiceSearchScreen(
+                                accent = activeTheme.accent,
+                                isLightTheme = activeTheme.id == "light"
+                            )
+                        }
+                    }
+
                     else if (selectedTab == "Online") {
 
                         item(key = "online_search_box") {
@@ -1817,6 +1827,7 @@ fun SilverPlayerApp() {
                     val tabs = listOf(
                         Triple("Home", Icons.Default.Home, "Home"),
                         Triple("Explore", Icons.Default.Explore, "Discover"),
+                        Triple("Voice", Icons.Default.Mic, "IranianSearch"),
                         Triple("Player", Icons.Default.Album, "NowPlaying"),
                         Triple("Library", Icons.Default.LibraryMusic, "Library"),
                         Triple("More", Icons.Default.Settings, "Tools")
