@@ -704,7 +704,9 @@ fun SilverPlayerApp() {
 
     MaterialTheme {
         PlaybackVoiceCommands(
-            enabled = selectedTab != "IranianSearch" && playing,
+            // Keep voice controls available while paused, as long as a track is loaded.
+            // Lifecycle handling inside PlaybackVoiceCommands stops listening in background.
+            enabled = selectedTab != "IranianSearch" && controller?.currentMediaItem != null,
             player = controller
         )
 
