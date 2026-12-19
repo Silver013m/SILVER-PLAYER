@@ -703,6 +703,10 @@ fun SilverPlayerApp() {
     }
 
     MaterialTheme {
+        PlaybackVoiceCommands(
+            enabled = selectedTab != "IranianSearch" && playing,
+            player = controller
+        )
 
         if (showSleepTimer) {
             AlertDialog(
