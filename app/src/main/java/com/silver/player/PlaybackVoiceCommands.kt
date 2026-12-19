@@ -66,20 +66,20 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
                     command.contains("بعدی") || command.contains("آهنگبعد") || command.contains("بروبعد") ->
                         if (current.hasNextMediaItem()) current.seekToNextMediaItem()
                     command.contains("قبلی") || command.contains("آهنگقبل") || command.contains("بروقبل") -> {
-                        if (current.currentPosition > 3000L) current.seekTo(0L)
-                        else if (current.hasPreviousMediaItem()) current.seekToPreviousMediaItem()
+                        if (current.hasPreviousMediaItem()) current.seekToPreviousMediaItem()
+                        else current.seekTo(0L)
                     }
                     listOf("توقف", "قطعپخش", "مکث", "وایسا", "استپ").any(command::contains) ->
                         current.pause()
                     listOf("ادامه", "پخشکن", "شروعپخش", "راهاندازیپخش").any(command::contains) ->
                         current.play()
                     (command.contains("صدا") || command.contains("ولوم") || command.contains("بلندی")) &&
-                        (command.contains("زیاد") || command.contains("بیشتر") || command.contains("بلندتر")) -> {
+                        (command.contains("زیاد") || command.contains("بیشتر") || command.contains("بلندتر") || command.contains("بالا")) -> {
                         (context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager)
                             ?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
                     }
                     (command.contains("صدا") || command.contains("ولوم") || command.contains("بلندی")) &&
-                        (command.contains("کم") || command.contains("پایین") || command.contains("آرومتر")) -> {
+                        (command.contains("کم") || command.contains("پایین") || command.contains("آرومتر") || command.contains("کمتر")) -> {
                         (context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager)
                             ?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
                     }
@@ -96,6 +96,8 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
                             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                         }
                         recognizer.startListening(intent)
+                    }.onFailure {
+                        if (active && !disposed) handler.postDelayed(restart, 900)
                     }
                 }
             }
