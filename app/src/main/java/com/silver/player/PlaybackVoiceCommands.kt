@@ -1,7 +1,6 @@
 package com.silver.player
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -62,7 +61,7 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
                     .replace("ك", "ک")
                 val current = latestPlayer
                 when {
-                    listOf("آهنگبعدی", "بعدی", "بروبعد", "بعد").any(command::contains) ->
+                    listOf("آهنگبعدی", "بعدی", "بروبعد", "بعدیروپخشکن").any(command::contains) ->
                         current?.seekToNextMediaItem()
                     listOf("آهنگقبلی", "قبلی", "بروقبل").any(command::contains) -> {
                         if ((current?.currentPosition ?: 0L) > 3000L) current?.seekTo(0L)
@@ -72,9 +71,9 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
                         current?.pause()
                     listOf("ادامهپخش", "ادامه", "پخشکن", "شروعپخش").any(command::contains) ->
                         current?.play()
-                    listOf("صدازیاد", "بلندتر", "ولومزیاد").any(command::contains) ->
+                    listOf("صدازیاد", "صداروزادکن", "صداروزیادکن", "بلندتر", "ولومزیاد", "ولومروببر").any(command::contains) ->
                         current?.let { it.volume = (it.volume + 0.1f).coerceAtMost(1f) }
-                    listOf("صداکم", "آرومتر", "ولومکم").any(command::contains) ->
+                    listOf("صداکم", "صداروکمکن", "صداراکمکن", "آرومتر", "ولومکم", "ولومروبیاورپایین").any(command::contains) ->
                         current?.let { it.volume = (it.volume - 0.1f).coerceAtLeast(0f) }
                 }
             }
