@@ -2,6 +2,7 @@ package com.silver.player
 
 import android.Manifest
 import android.content.Intent
+import android.media.AudioManager
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
@@ -59,22 +60,29 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
                     .replace(" ", "")
                     .replace("ي", "ی")
                     .replace("ك", "ک")
-                val current = latestPlayer
+                    .filter { it.isLetterOrDigit() }
+                val current = latestPlayer ?: return
                 when {
-                    listOf("آهنگبعدی", "بعدی", "بروبعد", "بعدیروپخشکن").any(command::contains) ->
-                        current?.seekToNextMediaItem()
-                    listOf("آهنگقبلی", "قبلی", "بروقبل").any(command::contains) -> {
-                        if ((current?.currentPosition ?: 0L) > 3000L) current?.seekTo(0L)
-                        else current?.seekToPreviousMediaItem()
+                    command.contains("بعدی") || command.contains("آهنگبعد") || command.contains("بروبعد") ->
+                        if (current.hasNextMediaItem()) current.seekToNextMediaItem()
+                    command.contains("قبلی") || command.contains("آهنگقبل") || command.contains("بروقبل") -> {
+                        if (current.currentPosition > 3000L) current.seekTo(0L)
+                        else if (current.hasPreviousMediaItem()) current.seekToPreviousMediaItem()
                     }
-                    listOf("توقف", "قطعپخش", "مکث", "وایسا").any(command::contains) ->
-                        current?.pause()
-                    listOf("ادامهپخش", "ادامه", "پخشکن", "شروعپخش").any(command::contains) ->
-                        current?.play()
-                    listOf("صدازیاد", "صداروزادکن", "صداروزیادکن", "بلندتر", "ولومزیاد", "ولومروببر").any(command::contains) ->
-                        current?.let { it.volume = (it.volume + 0.1f).coerceAtMost(1f) }
-                    listOf("صداکم", "صداروکمکن", "صداراکمکن", "آرومتر", "ولومکم", "ولومروبیاورپایین").any(command::contains) ->
-                        current?.let { it.volume = (it.volume - 0.1f).coerceAtLeast(0f) }
+                    listOf("توقف", "قطعپخش", "مکث", "وایسا", "استپ").any(command::contains) ->
+                        current.pause()
+                    listOf("ادامه", "پخشکن", "شروعپخش", "راهاندازیپخش").any(command::contains) ->
+                        current.play()
+                    (command.contains("صدا") || command.contains("ولوم") || command.contains("بلندی")) &&
+                        (command.contains("زیاد") || command.contains("بیشتر") || command.contains("بلندتر")) -> {
+                        (context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager)
+                            ?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                    }
+                    (command.contains("صدا") || command.contains("ولوم") || command.contains("بلندی")) &&
+                        (command.contains("کم") || command.contains("پایین") || command.contains("آرومتر")) -> {
+                        (context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager)
+                            ?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                    }
                 }
             }
 
