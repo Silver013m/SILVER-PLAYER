@@ -243,7 +243,7 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { submitSearch(query) }, enabled = query.isNotBlank() && !pageLoading,
+                onClick = { submitSearch(query) }, enabled = query.isNotBlank(),
                 modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = accent)
             ) {
                 Icon(Icons.Default.Search, contentDescription = null)
@@ -266,7 +266,7 @@ fun IranianMusicVoiceSearchScreen(accent: Color, isLightTheme: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (pageLoading) CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp, color = accent)
             Text(
-                if (pageLoading) "در حال بارگذاری ${selectedSource.title}…" else "منبع: ${selectedSource.title}",
+                if (pageLoading) "در حال بارگذاری ${selectedSource.title}… (جست‌وجو در صف می‌ماند)" else "منبع: ${selectedSource.title}",
                 color = secondaryText, style = MaterialTheme.typography.labelSmall
             )
         }
