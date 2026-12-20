@@ -51,6 +51,7 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
             val handler = Handler(Looper.getMainLooper())
             var active = false
             var disposed = false
+            var recognitionInFlight = false
             lateinit var startListening: () -> Unit
             val restart = Runnable { if (active && !disposed) startListening() }
 
@@ -87,8 +88,9 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
             }
 
             startListening = {
-                if (active && !disposed) {
+                if (active && !disposed && !recognitionInFlight) {
                     runCatching {
+                        recognitionInFlight = true
                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
@@ -97,7 +99,8 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
                         }
                         recognizer.startListening(intent)
                     }.onFailure {
-                        if (active && !disposed) handler.postDelayed(restart, 900)
+                        recognitionInFlight = false
+                        if (active && !disposed) handler.postDelayed(restart, 1200)
                     }
                 }
             }
@@ -109,12 +112,21 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() {}
                 override fun onError(error: Int) {
-                    if (active && !disposed) handler.postDelayed(restart, 700)
+                    recognitionInFlight = false
+                    if (active && !disposed) {
+                        val delay = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1500L else 900L
+                        handler.removeCallbacks(restart)
+                        handler.postDelayed(restart, delay)
+                    }
                 }
                 override fun onResults(results: Bundle?) {
+                    recognitionInFlight = false
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     if (!spoken.isNullOrBlank()) handleCommand(spoken)
-                    if (active && !disposed) handler.postDelayed(restart, 450)
+                    if (active && !disposed) {
+                        handler.removeCallbacks(restart)
+                        handler.postDelayed(restart, 650)
+                    }
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -130,6 +142,7 @@ fun PlaybackVoiceCommands(enabled: Boolean, player: Player?) {
                     Lifecycle.Event.ON_STOP -> {
                         active = false
                         handler.removeCallbacks(restart)
+                        recognitionInFlight = false
                         runCatching { recognizer.cancel() }
                     }
                     else -> Unit
