@@ -53,6 +53,7 @@ class PlaybackService : MediaSessionService() {
 
         val prefs = getSharedPreferences("silver_player_preferences", MODE_PRIVATE)
         crossfadeEnabled = prefs.getBoolean("crossfade_enabled", true)
+        crossfadeDurationMs = prefs.getInt("crossfade_duration_ms", 3500).toLong().coerceIn(1_000L, 10_000L)
         prefs.edit().putInt("visualizer_audio_session_id", player.audioSessionId).apply()
 
         crossfadeListener = object : Player.Listener {
@@ -121,6 +122,10 @@ class PlaybackService : MediaSessionService() {
                 "crossfade_enabled" -> {
                     crossfadeEnabled = shared.getBoolean(key, true)
                     if (!crossfadeEnabled) cancelCrossfade(restorePrimaryVolume = true)
+                }
+                "crossfade_duration_ms" -> {
+                    crossfadeDurationMs = shared.getInt(key, 3500).toLong().coerceIn(1_000L, 10_000L)
+                    cancelCrossfade(restorePrimaryVolume = true)
                 }
             }
         }.also { prefs.registerOnSharedPreferenceChangeListener(it) }
