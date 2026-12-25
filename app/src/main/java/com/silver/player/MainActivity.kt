@@ -190,6 +190,7 @@ fun SilverPlayerApp() {
 
     var volumeLevelingEnabled by remember { mutableStateOf(preferences.getBoolean("volume_leveling_enabled", false)) }
     var crossfadeEnabled by remember { mutableStateOf(preferences.getBoolean("crossfade_enabled", true)) }
+    var crossfadeDurationMs by remember { mutableFloatStateOf(preferences.getInt("crossfade_duration_ms", 3500).toFloat()) }
     var visualizerAudioSessionId by remember { mutableIntStateOf(preferences.getInt("visualizer_audio_session_id", 0)) }
     var selectedTheme by remember { mutableStateOf(preferences.getString("selected_theme", "premium") ?: "premium") }
     val activeTheme = silverThemes.firstOrNull { it.id == selectedTheme } ?: silverThemes.first()
@@ -1244,10 +1245,40 @@ fun SilverPlayerApp() {
                             })
                         }
                         item(key = "tools_crossfade") {
-                            ExploreCard(title = "Smart Crossfade", subtitle = if (crossfadeEnabled) "Enabled • 3.5-second equal-power overlap" else "Disabled • standard track transitions", icon = Icons.Default.GraphicEq, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
-                                crossfadeEnabled = !crossfadeEnabled
-                                preferences.edit().putBoolean("crossfade_enabled", crossfadeEnabled).apply()
-                            })
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = if (activeTheme.id == "light") Color.White else Color(0xFF1B2025)),
+                                border = BorderStroke(1.dp, activeTheme.accent.copy(alpha = 0.35f)),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = activeTheme.accent)
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Gapless + Smart Crossfade", color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White, fontWeight = FontWeight.Bold)
+                                            Text(if (crossfadeEnabled) "Crossfade enabled" else "Gapless playback only", color = Muted, fontSize = 11.sp)
+                                        }
+                                        Switch(checked = crossfadeEnabled, onCheckedChange = {
+                                            crossfadeEnabled = it
+                                            preferences.edit().putBoolean("crossfade_enabled", it).apply()
+                                        })
+                                    }
+                                    Text("Transition duration: ${(crossfadeDurationMs / 1000f).let { String.format(java.util.Locale.US, "%.1f", it) }} seconds", color = activeTheme.accent, fontSize = 12.sp)
+                                    Slider(
+                                        value = crossfadeDurationMs,
+                                        onValueChange = { crossfadeDurationMs = it },
+                                        valueRange = 1_000f..10_000f,
+                                        steps = 8,
+                                        enabled = crossfadeEnabled,
+                                        onValueChangeFinished = {
+                                            preferences.edit().putInt("crossfade_duration_ms", crossfadeDurationMs.toInt()).apply()
+                                        },
+                                        colors = SliderDefaults.colors(thumbColor = activeTheme.accent, activeTrackColor = activeTheme.accent)
+                                    )
+                                    Text("Gapless keeps playlist playback continuous. Crossfade overlaps consecutive tracks.", color = Muted, fontSize = 11.sp)
+                                }
+                            }
                         }
                         item(key = "tools_widget") {
                             ExploreCard(title = "SILVER Home Widget", subtitle = "Find SILVER PLAYER in your phone's widget picker", icon = Icons.Default.Widgets, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = {
