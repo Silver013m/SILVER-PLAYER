@@ -896,6 +896,7 @@ fun SilverPlayerApp() {
                                     "Search" -> "SEARCH MUSIC"
                                     "Radio" -> "INTERNET RADIO"
                                     "IranianSearch" -> "IRANIAN VOICE SEARCH"
+                                    "Downloader" -> "MUSIC DOWNLOADER"
                                     "NowPlaying" -> "NOW PLAYING"
                                     "Themes" -> "CHOOSE YOUR THEME"
                                     "Visualizer" -> "DYNAMIC VISUALIZER"
@@ -1212,6 +1213,7 @@ fun SilverPlayerApp() {
                         item(key = "tools_quick_access") {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("QUICK ACCESS", color = activeTheme.accent, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                                ExploreCard(title = "Music Downloader", subtitle = "Save authorized audio files to your Music folder", icon = Icons.Default.Download, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Downloader" })
                                 ExploreCard(title = "Appearance & Themes", subtitle = "Choose from four visual styles", icon = Icons.Default.Palette, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
                                 ExploreCard(title = "Dynamic Visualizer", subtitle = "Open animated playback visualization", icon = Icons.Default.GraphicEq, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Visualizer" })
                                 ExploreCard(title = "Car Dashboard", subtitle = "Large, simplified driving controls", icon = Icons.Default.DirectionsCar, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
@@ -1506,6 +1508,15 @@ fun SilverPlayerApp() {
                             RadioStationRow(station = station) {
                                 playOnlineStream(station.name, station.country, station.streamUrl)
                             }
+                        }
+                    }
+
+                    else if (selectedTab == "Downloader") {
+                        item(key = "music_downloader_screen") {
+                            MusicDownloaderScreen(
+                                accent = activeTheme.accent,
+                                isLightTheme = activeTheme.id == "light"
+                            )
                         }
                     }
 
