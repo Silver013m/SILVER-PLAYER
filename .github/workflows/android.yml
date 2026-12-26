@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: silver-player-audit-v2-${{ github.ref }}
+  group: silver-player-build-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
