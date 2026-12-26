@@ -876,18 +876,50 @@ fun SilverPlayerApp() {
                 isLightTheme = activeTheme.id == "light",
                 onCommand = { spoken ->
                     val command = spoken.trim().lowercase()
+                        .replace('ي', 'ی')
+                        .replace('ك', 'ک')
+                        .replace('‌', ' ')
+                        .replace(Regex("\\s+"), " ")
                     val player = controller
-                    when {
-                        command.contains("آهنگ بعدی") || command.contains("بعدی") || command.contains("next song") -> player?.seekToNextMediaItem()
-                        command.contains("آهنگ قبلی") || command.contains("قبلی") || command.contains("previous song") -> player?.seekToPreviousMediaItem()
-                        command.contains("مکث") || command.contains("توقف") || command.contains("pause") || command.contains("stop") -> player?.pause()
-                        command.contains("ادامه") || command.contains("پخش کن") || command == "پخش" || command.contains("resume") || command.contains("play music") -> player?.play()
-                        command.contains("صدای بیشتر") || command.contains("بلندتر") || command.contains("volume up") -> player?.let { it.volume = (it.volume + 0.1f).coerceAtMost(1f) }
-                        command.contains("صدای کمتر") || command.contains("آهسته‌تر") || command.contains("volume down") -> player?.let { it.volume = (it.volume - 0.1f).coerceAtLeast(0f) }
-                        command.contains("بی‌صدا") || command.contains("قطع صدا") || command.contains("mute") -> player?.let { it.volume = 0f }
-                        command.contains("تصادفی") || command.contains("shuffle") -> player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
-                        command.contains("جستجو") || command.contains("بگرد") || command.contains("search") -> {
-                            val query = command.replace(Regex(".*?(جستجو|بگرد|search)\\s*"), "").trim()
+
+                    if (player == null) {
+                        errorMessage = "پخش‌کننده هنوز آماده نیست؛ چند لحظه بعد دوباره فرمان بدهید."
+                    } else when {
+                        listOf("آهنگ بعدی", "بعدی", "برو بعد", "بعدش", "next song", "next track").any { command.contains(it) } -> {
+                            if (player.hasNextMediaItem()) player.seekToNextMediaItem()
+                            else errorMessage = "آهنگ بعدی در صف پخش وجود ندارد."
+                        }
+                        listOf("آهنگ قبلی", "قبلی", "برو قبل", "previous song", "previous track").any { command.contains(it) } -> {
+                            if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem()
+                            else if (player.currentPosition > 3000L) player.seekTo(0L)
+                            else errorMessage = "آهنگ قبلی در صف پخش وجود ندارد."
+                        }
+                        listOf("مکث", "متوقف کن", "توقف", "فعلا وایسا", "pause", "stop").any { command.contains(it) } -> {
+                            player.pause()
+                            errorMessage = "پخش متوقف شد."
+                        }
+                        listOf("ادامه بده", "ادامه پخش", "از سر بگیر", "شروع پخش", "پخش کن", "resume", "play music").any { command.contains(it) } || command == "پخش" -> {
+                            player.play()
+                            errorMessage = "پخش ادامه پیدا کرد."
+                        }
+                        listOf("صدای بیشتر", "صدا رو زیاد", "صدا را زیاد", "بلندتر", "زیادتر", "volume up", "increase volume").any { command.contains(it) } -> {
+                            player.volume = (player.volume + 0.1f).coerceAtMost(1f)
+                            errorMessage = "صدای پخش افزایش یافت."
+                        }
+                        listOf("صدای کمتر", "صدا رو کم", "صدا را کم", "آهسته تر", "آروم تر", "volume down", "decrease volume").any { command.contains(it) } -> {
+                            player.volume = (player.volume - 0.1f).coerceAtLeast(0f)
+                            errorMessage = "صدای پخش کاهش یافت."
+                        }
+                        listOf("بی صدا", "قطع صدا", "صدا قطع", "mute").any { command.contains(it) } -> {
+                            player.volume = 0f
+                            errorMessage = "صدا قطع شد."
+                        }
+                        listOf("تصادفی", "پخش تصادفی", "shuffle").any { command.contains(it) } -> {
+                            player.shuffleModeEnabled = !player.shuffleModeEnabled
+                            errorMessage = if (player.shuffleModeEnabled) "پخش تصادفی فعال شد." else "پخش تصادفی غیرفعال شد."
+                        }
+                        listOf("جستجو", "بگرد", "پیدا کن", "search").any { command.contains(it) } -> {
+                            val query = command.replace(Regex(".*?(جستجو|بگرد|پیدا کن|search)\\s*"), "").trim()
                             if (query.isNotBlank()) {
                                 onlineQuery = query
                                 selectedTab = "Online"
@@ -896,25 +928,38 @@ fun SilverPlayerApp() {
                                     onlineError = ""
                                     try {
                                         onlineTracks = withContext(Dispatchers.IO) { searchOnlineTracks(query) }
-                                        if (onlineTracks.isEmpty()) onlineError = "No online results found."
+                                        if (onlineTracks.isEmpty()) onlineError = "نتیجه‌ای برای این جستجو پیدا نشد."
                                     } catch (_: Exception) {
-                                        onlineError = "Online search failed. Check your connection."
+                                        onlineError = "جستجوی آنلاین ناموفق بود؛ اتصال اینترنت را بررسی کنید."
+                                    } finally { loadingOnline = false }
+                                }
+                            } else errorMessage = "نام آهنگ یا خواننده را بعد از «جستجو» بگویید."
+                        }
+                        command.startsWith("پخش ") || command.startsWith("play ") -> {
+                            val query = command.removePrefix("پخش ").removePrefix("play ").trim()
+                            val match = audioTracks.indexOfFirst {
+                                it.title.lowercase().replace('ي', 'ی').replace('ك', 'ک').contains(query) ||
+                                    it.artist.lowercase().replace('ي', 'ی').replace('ك', 'ک').contains(query)
+                            }
+                            if (match >= 0) {
+                                playTrack(match)
+                                selectedTab = "Library"
+                            } else {
+                                onlineQuery = query
+                                selectedTab = "Online"
+                                scope.launch {
+                                    loadingOnline = true
+                                    onlineError = ""
+                                    try {
+                                        onlineTracks = withContext(Dispatchers.IO) { searchOnlineTracks(query) }
+                                        if (onlineTracks.isEmpty()) onlineError = "این آهنگ در کتابخانه نبود و نتیجه آنلاین پیدا نشد."
+                                    } catch (_: Exception) {
+                                        onlineError = "جستجوی آنلاین ناموفق بود."
                                     } finally { loadingOnline = false }
                                 }
                             }
                         }
-                        command.startsWith("پخش ") || command.startsWith("play ") -> {
-                            val query = command.removePrefix("پخش ").removePrefix("play ").trim()
-                            val match = audioTracks.indexOfFirst { it.title.contains(query, true) || it.artist.contains(query, true) }
-                            if (match >= 0) playTrack(match) else {
-                                searchQuery = query
-                                selectedTab = "Library"
-                            }
-                        }
-                        else -> {
-                            searchQuery = command
-                            selectedTab = "Library"
-                        }
+                        else -> errorMessage = "فرمان شناخته نشد. بگویید: آهنگ بعدی، مکث، ادامه بده، صدای بیشتر یا جستجو [نام آهنگ]."
                     }
                 },
                 onClose = { showVoiceAssistant = false }
