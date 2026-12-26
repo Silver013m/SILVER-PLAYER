@@ -416,7 +416,7 @@ fun SilverPlayerApp() {
     var loadingRadio by remember { mutableStateOf(false) }
     var onlineError by remember { mutableStateOf("") }
     var inAppBrowserUrl by remember { mutableStateOf<String?>(null) }
-    var showVoiceAssistant by remember { mutableStateOf(false) }
+    var showVoiceAssistant by remember { mutableStateOf(true) }
     var radioError by remember { mutableStateOf("") }
 
     var loadingLibrary by remember {
