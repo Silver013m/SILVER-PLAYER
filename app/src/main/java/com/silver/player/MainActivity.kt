@@ -268,6 +268,8 @@ fun SilverPlayerApp() {
     var onlineQuery by remember { mutableStateOf("") }
     var onlineTracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var radioStations by remember { mutableStateOf<List<RadioStation>>(emptyList()) }
+    var radioQuery by remember { mutableStateOf("") }
+    var radioTag by remember { mutableStateOf("All") }
     var loadingOnline by remember { mutableStateOf(false) }
     var loadingRadio by remember { mutableStateOf(false) }
     var onlineError by remember { mutableStateOf("") }
@@ -616,20 +618,35 @@ fun SilverPlayerApp() {
         }
     }
 
-    val loadRadio: () -> Unit = {
-        if (!loadingRadio && radioStations.isEmpty()) {
+    val loadTrendingOnline: () -> Unit = {
+        if (!loadingOnline && onlineTracks.isEmpty()) {
+            scope.launch {
+                loadingOnline = true
+                onlineError = ""
+                try {
+                    onlineTracks = withContext(Dispatchers.IO) { loadTrendingOnlineTracks() }
+                    if (onlineTracks.isEmpty()) onlineError = "No trending tracks are available right now."
+                } catch (e: Exception) {
+                    onlineError = "Online discovery is temporarily unavailable. Search for an artist or track."
+                } finally {
+                    loadingOnline = false
+                }
+            }
+        }
+    }
+
+    val loadRadio: (String, String) -> Unit = { query, tag ->
+        if (!loadingRadio) {
             scope.launch {
                 loadingRadio = true
                 radioError = ""
                 try {
                     radioStations = withContext(Dispatchers.IO) {
-                        loadPopularRadioStations()
+                        loadPopularRadioStations(query, tag)
                     }
-                    if (radioStations.isEmpty()) {
-                        radioError = "No stations were returned. Try again later."
-                    }
+                    if (radioStations.isEmpty()) radioError = "No secure HTTPS stations found. Try another search or genre."
                 } catch (e: Exception) {
-                    radioError = "Could not load radio stations. Check your internet connection."
+                    radioError = "Could not load radio stations. Check your connection and retry."
                 } finally {
                     loadingRadio = false
                 }
@@ -638,7 +655,8 @@ fun SilverPlayerApp() {
     }
 
     LaunchedEffect(selectedTab) {
-        if (selectedTab == "Radio") loadRadio()
+        if (selectedTab == "Online") loadTrendingOnline()
+        if (selectedTab == "Radio") loadRadio("", "")
     }
 
     fun playOnlineStream(title: String, artist: String, streamUrl: String) {
@@ -1438,10 +1456,10 @@ fun SilverPlayerApp() {
                                         )
                                         Spacer(Modifier.width(8.dp))
                                     }
-                                    Text("Search online previews")
+                                    Text("Search online music")
                                 }
                                 Text(
-                                    "Search uses iTunes preview clips. Track availability depends on your region.",
+                                    "Search the Audius open music catalogue for full tracks. Apple Music previews are shown as clearly-labelled extras when available.",
                                     color = Muted,
                                     fontSize = 11.sp
                                 )
@@ -1461,7 +1479,7 @@ fun SilverPlayerApp() {
                     else if (selectedTab == "Radio") {
 
                         item(key = "radio_intro") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     "WORLD RADIO",
                                     color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
@@ -1469,18 +1487,51 @@ fun SilverPlayerApp() {
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    "Live internet stations from the Radio Browser directory.",
+                                    "Find live stations by name or genre. Only secure HTTPS streams are listed.",
                                     color = Muted,
                                     fontSize = 12.sp
                                 )
-                                if (loadingRadio) {
-                                    CircularProgressIndicator(color = activeTheme.accent)
+                                OutlinedTextField(
+                                    value = radioQuery,
+                                    onValueChange = { radioQuery = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    placeholder = { Text("Station, city or country...", color = Muted) },
+                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = activeTheme.accent) },
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    listOf("All", "Persian", "Pop", "Rock", "Jazz", "News").forEach { tag ->
+                                        FilterChip(
+                                            selected = radioTag == tag,
+                                            onClick = { radioTag = tag },
+                                            label = { Text(tag, fontSize = 10.sp) }
+                                        )
+                                    }
+                                }
+                                Button(
+                                    onClick = { loadRadio(radioQuery, if (radioTag == "All") "" else radioTag) },
+                                    enabled = !loadingRadio,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = activeTheme.accent)
+                                ) {
+                                    if (loadingRadio) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(17.dp),
+                                            color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                    }
+                                    Text("Find radio stations")
                                 }
                                 if (radioError.isNotEmpty()) {
                                     Text(radioError, color = Color(0xFFC7A45A), fontSize = 12.sp)
                                     TextButton(onClick = {
-                                        radioStations = emptyList()
-                                        loadRadio()
+                                        loadRadio(radioQuery, if (radioTag == "All") "" else radioTag)
                                     }) { Text("Retry", color = activeTheme.accent) }
                                 }
                             }
