@@ -416,6 +416,7 @@ fun SilverPlayerApp() {
     var loadingRadio by remember { mutableStateOf(false) }
     var onlineError by remember { mutableStateOf("") }
     var inAppBrowserUrl by remember { mutableStateOf<String?>(null) }
+    var showVoiceAssistant by remember { mutableStateOf(false) }
     var radioError by remember { mutableStateOf("") }
 
     var loadingLibrary by remember {
@@ -867,6 +868,57 @@ fun SilverPlayerApp() {
 
         inAppBrowserUrl?.let { url ->
             InAppMusicBrowser(url = url, accent = activeTheme.accent, onClose = { inAppBrowserUrl = null })
+        }
+
+        if (showVoiceAssistant) {
+            SilverVoiceAssistant(
+                accent = activeTheme.accent,
+                isLightTheme = activeTheme.id == "light",
+                onCommand = { spoken ->
+                    val command = spoken.trim().lowercase()
+                    val player = controller
+                    when {
+                        command.contains("آهنگ بعدی") || command.contains("بعدی") || command.contains("next song") -> player?.seekToNextMediaItem()
+                        command.contains("آهنگ قبلی") || command.contains("قبلی") || command.contains("previous song") -> player?.seekToPreviousMediaItem()
+                        command.contains("مکث") || command.contains("توقف") || command.contains("pause") || command.contains("stop") -> player?.pause()
+                        command.contains("ادامه") || command.contains("پخش کن") || command == "پخش" || command.contains("resume") || command.contains("play music") -> player?.play()
+                        command.contains("صدای بیشتر") || command.contains("بلندتر") || command.contains("volume up") -> player?.let { it.volume = (it.volume + 0.1f).coerceAtMost(1f) }
+                        command.contains("صدای کمتر") || command.contains("آهسته‌تر") || command.contains("volume down") -> player?.let { it.volume = (it.volume - 0.1f).coerceAtLeast(0f) }
+                        command.contains("بی‌صدا") || command.contains("قطع صدا") || command.contains("mute") -> player?.let { it.volume = 0f }
+                        command.contains("تصادفی") || command.contains("shuffle") -> player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+                        command.contains("جستجو") || command.contains("بگرد") || command.contains("search") -> {
+                            val query = command.replace(Regex(".*?(جستجو|بگرد|search)\\s*"), "").trim()
+                            if (query.isNotBlank()) {
+                                onlineQuery = query
+                                selectedTab = "Online"
+                                scope.launch {
+                                    loadingOnline = true
+                                    onlineError = ""
+                                    try {
+                                        onlineTracks = withContext(Dispatchers.IO) { searchOnlineTracks(query) }
+                                        if (onlineTracks.isEmpty()) onlineError = "No online results found."
+                                    } catch (_: Exception) {
+                                        onlineError = "Online search failed. Check your connection."
+                                    } finally { loadingOnline = false }
+                                }
+                            }
+                        }
+                        command.startsWith("پخش ") || command.startsWith("play ") -> {
+                            val query = command.removePrefix("پخش ").removePrefix("play ").trim()
+                            val match = audioTracks.indexOfFirst { it.title.contains(query, true) || it.artist.contains(query, true) }
+                            if (match >= 0) playTrack(match) else {
+                                searchQuery = query
+                                selectedTab = "Library"
+                            }
+                        }
+                        else -> {
+                            searchQuery = command
+                            selectedTab = "Library"
+                        }
+                    }
+                },
+                onClose = { showVoiceAssistant = false }
+            )
         }
 
         if (showSleepTimer) {
@@ -1373,6 +1425,7 @@ fun SilverPlayerApp() {
                                 ExploreCard(title = "Appearance & Themes", subtitle = "Choose from four visual styles", icon = Icons.Default.Palette, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Themes" })
                                 ExploreCard(title = "Dynamic Visualizer", subtitle = "Open animated playback visualization", icon = Icons.Default.GraphicEq, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Visualizer" })
                                 ExploreCard(title = "Car Dashboard", subtitle = "Large, simplified driving controls", icon = Icons.Default.DirectionsCar, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
+                                ExploreCard(title = "SILVER Voice Assistant", subtitle = "Persian voice commands • hands-free music control", icon = Icons.Default.Mic, color = activeTheme.accent, isLightTheme = activeTheme.id == "light", modifier = Modifier.fillMaxWidth(), onClick = { showVoiceAssistant = true })
                             }
                         }
                         item(key = "tools_road_trip") {
