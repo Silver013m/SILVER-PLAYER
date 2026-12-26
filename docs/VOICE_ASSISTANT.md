@@ -15,4 +15,4 @@ The in-app voice assistant uses Android's on-device speech-recognition service w
 - Discovery: search online catalog for a spoken artist or track.
 - Library: find and play a matching local track.
 
-The voice assistant is opened from Tools > SILVER Voice Assistant.
+The voice assistant opens automatically when the app starts. It can also be reopened from Tools > SILVER Voice Assistant after being closed.
