@@ -1,5 +1,9 @@
 package com.silver.player
 
+import android.app.DownloadManager
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -140,6 +145,37 @@ fun searchOnlineTracks(query: String): List<OnlineTrack> {
     return combined.distinctBy { it.id }
 }
 
+/**
+ * Queue a full-length Audius track in Android's native download manager.
+ * Preview clips and untrusted/non-HTTPS URLs are deliberately rejected.
+ */
+fun enqueueOnlineTrackDownload(context: Context, track: OnlineTrack): Long {
+    require(!track.isPreview) { "Preview clips cannot be downloaded." }
+    require(track.source == "Audius") { "This source does not expose a full-track download." }
+    require(isSecureStreamUrl(track.streamUrl)) { "Only secure HTTPS downloads are supported." }
+
+    val safeName = "${track.artist} - ${track.title}"
+        .filter { it.isLetterOrDigit() || it in " ._-()" }
+        .trim()
+        .take(120)
+        .ifBlank { "SILVER_PLAYER_${track.id}" }
+
+    val request = DownloadManager.Request(Uri.parse(track.streamUrl))
+        .setTitle(track.title)
+        .setDescription("SILVER PLAYER • ${track.artist}")
+        .setMimeType("audio/mpeg")
+        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        .setAllowedOverMetered(true)
+        .setAllowedOverRoaming(false)
+        .setDestinationInExternalPublicDir(
+            Environment.DIRECTORY_MUSIC,
+            "SILVER PLAYER/$safeName.mp3"
+        )
+
+    val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+    return manager.enqueue(request)
+}
+
 /** Fresh popular tracks for the online discovery landing page. */
 fun loadTrendingOnlineTracks(): List<OnlineTrack> {
     val response = getJsonResponse(
@@ -181,7 +217,8 @@ fun loadPopularRadioStations(query: String = "", tag: String = ""): List<RadioSt
 @Composable
 fun OnlineTrackRow(
     track: OnlineTrack,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDownload: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clickable(onClick = onClick),
@@ -220,6 +257,11 @@ fun OnlineTrackRow(
                 )
             }
             Icon(Icons.Default.PlayArrow, contentDescription = "Play track", tint = CatalogPurple)
+            if (onDownload != null && !track.isPreview && track.source == "Audius") {
+                IconButton(onClick = onDownload) {
+                    Icon(Icons.Default.Download, contentDescription = "Download track", tint = CatalogBlue)
+                }
+            }
         }
     }
 }
