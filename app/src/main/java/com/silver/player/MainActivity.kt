@@ -1469,9 +1469,70 @@ fun SilverPlayerApp() {
                             }
                         }
 
+                        item(key = "iranian_music_sources") {
+                            val iranianSources = listOf(
+                                "موزیک‌دل" to "https://musicdel.ir/",
+                                "نکس وان موزیک" to "https://nex1music.com/",
+                                "موزیک‌فا" to "https://musics-fa.com/",
+                                "آپ‌سانگ" to "https://upsong.ir/",
+                                "موزیک‌ترین" to "https://musictarin.com/",
+                                "آپ موزیک" to "https://upmusics.com/",
+                                "آهنگ ایرانی" to "https://ahangirani.ir/",
+                                "واو موزیک" to "https://vavmusic.com/",
+                                "موزیک پوزیک" to "https://musicpusic.com/",
+                                "بیپ‌تونز (قانونی)" to "https://beeptunes.com/"
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    "IRANIAN MUSIC SOURCES",
+                                    color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    "Browse supported Persian music sites. Downloads depend on each site's terms and available links.",
+                                    color = Muted,
+                                    fontSize = 11.sp
+                                )
+                                iranianSources.forEach { (name, url) ->
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = if (activeTheme.id == "light") Color.White else Color(0xFF171B20)
+                                        ),
+                                        border = BorderStroke(1.dp, activeTheme.accent.copy(alpha = 0.25f))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.Language, contentDescription = null, tint = activeTheme.accent)
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(
+                                                name,
+                                                color = if (activeTheme.id == "light") Color(0xFF202431) else Color.White,
+                                                modifier = Modifier.weight(1f),
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 13.sp
+                                            )
+                                            TextButton(onClick = {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                }.onFailure {
+                                                    onlineError = "Could not open this music source."
+                                                }
+                                            }) {
+                                                Text("Open", color = activeTheme.accent)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         items(onlineTracks, key = { it.id }) { track ->
                             OnlineTrackRow(track = track) {
-                                playOnlineStream(track.title, track.artist, track.previewUrl)
+                                playOnlineStream(track.title, track.artist, track.streamUrl)
                             }
                         }
                     }
