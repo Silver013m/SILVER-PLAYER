@@ -1501,7 +1501,7 @@ fun SilverPlayerApp() {
                                     shape = RoundedCornerShape(14.dp)
                                 )
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     listOf("All", "Persian", "Pop", "Rock", "Jazz", "News").forEach { tag ->
