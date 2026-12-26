@@ -10,8 +10,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.webkit.CookieManager
+import android.webkit.DownloadListener
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -50,6 +57,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 private val Background = Color(0xFF090B0D)
 private val NeonPurple = Color(0xFFC7A45A)
@@ -72,6 +82,138 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SilverPlayerApp()
+        }
+    }
+}
+
+
+@Composable
+private fun InAppMusicBrowser(
+    url: String,
+    accent: Color,
+    onClose: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var pageTitle by remember { mutableStateOf("Music website") }
+    var pageUrl by remember { mutableStateOf(url) }
+    var loading by remember { mutableFloatStateOf(0f) }
+
+    BackHandler {
+        val current = webView
+        if (current != null && current.canGoBack()) current.goBack() else onClose()
+    }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(Background)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().background(Color(0xFF15191E)).padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = {
+                    val current = webView
+                    if (current != null && current.canGoBack()) current.goBack() else onClose()
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = accent)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(pageTitle, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                    Text(pageUrl, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 10.sp)
+                }
+                IconButton(onClick = { webView?.reload() }) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Reload", tint = accent)
+                }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                }
+            }
+            if (loading in 0.01f..99.99f) {
+                LinearProgressIndicator(progress = { loading / 100f }, modifier = Modifier.fillMaxWidth(), color = accent)
+            }
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        webView = this
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.loadsImagesAutomatically = true
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                        CookieManager.getInstance().setAcceptCookie(true)
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                loading = newProgress.toFloat()
+                            }
+
+                            override fun onReceivedTitle(view: WebView?, title: String?) {
+                                pageTitle = title?.takeIf { it.isNotBlank() } ?: "Music website"
+                            }
+                        }
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                                val target = request.url
+                                return if (target.scheme == "http" || target.scheme == "https") {
+                                    false
+                                } else {
+                                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, target)) }
+                                    true
+                                }
+                            }
+
+                            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                                if (url != null) pageUrl = url
+                            }
+
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                if (url != null) pageUrl = url
+                            }
+                        }
+                        setDownloadListener(DownloadListener { downloadUrl, userAgent, contentDisposition, mimeType, _ ->
+                            val parsed = runCatching { Uri.parse(downloadUrl) }.getOrNull()
+                            if (parsed?.scheme != "https") {
+                                android.widget.Toast.makeText(ctx, "Only secure HTTPS downloads are allowed.", android.widget.Toast.LENGTH_LONG).show()
+                            } else {
+                                runCatching {
+                                    val request = android.app.DownloadManager.Request(parsed)
+                                        .setMimeType(mimeType)
+                                        .addRequestHeader("User-Agent", userAgent)
+                                        .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                        .setAllowedOverMetered(true)
+                                        .setAllowedOverRoaming(false)
+                                        .setDestinationInExternalPublicDir(
+                                            android.os.Environment.DIRECTORY_DOWNLOADS,
+                                            android.webkit.URLUtil.guessFileName(downloadUrl, contentDisposition, mimeType)
+                                        )
+                                    val cookie = CookieManager.getInstance().getCookie(downloadUrl)
+                                    if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
+                                    val manager = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                    manager.enqueue(request)
+                                    android.widget.Toast.makeText(ctx, "Download added to Android downloads.", android.widget.Toast.LENGTH_SHORT).show()
+                                }.onFailure {
+                                    android.widget.Toast.makeText(ctx, "Could not start this download.", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        })
+                        loadUrl(url)
+                    }
+                },
+                update = { view -> webView = view }
+            )
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webView?.stopLoading()
+            webView?.destroy()
+            webView = null
         }
     }
 }
@@ -273,6 +415,7 @@ fun SilverPlayerApp() {
     var loadingOnline by remember { mutableStateOf(false) }
     var loadingRadio by remember { mutableStateOf(false) }
     var onlineError by remember { mutableStateOf("") }
+    var inAppBrowserUrl by remember { mutableStateOf<String?>(null) }
     var radioError by remember { mutableStateOf("") }
 
     var loadingLibrary by remember {
@@ -721,6 +864,10 @@ fun SilverPlayerApp() {
     }
 
     MaterialTheme {
+
+        inAppBrowserUrl?.let { url ->
+            InAppMusicBrowser(url = url, accent = activeTheme.accent, onClose = { inAppBrowserUrl = null })
+        }
 
         if (showSleepTimer) {
             AlertDialog(
@@ -1516,13 +1663,9 @@ fun SilverPlayerApp() {
                                                 fontSize = 13.sp
                                             )
                                             TextButton(onClick = {
-                                                runCatching {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                                }.onFailure {
-                                                    onlineError = "Could not open this music source."
-                                                }
+                                                inAppBrowserUrl = url
                                             }) {
-                                                Text("Open", color = activeTheme.accent)
+                                                Text("Open in app", color = activeTheme.accent)
                                             }
                                         }
                                     }
