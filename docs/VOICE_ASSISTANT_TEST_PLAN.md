@@ -10,3 +10,5 @@ Validate on a physical Android device with a Persian-capable speech service inst
 - [ ] A spoken online search phrase opens Online and loads matching catalog results.
 - [ ] Denied microphone permission produces a clear explanation without crashing.
 - [ ] Missing speech-recognition service produces a clear unavailable state.
+
+- [ ] Confirm recognition is active only while the app's voice-assistant dialog is open; verify it stops after leaving the dialog.
