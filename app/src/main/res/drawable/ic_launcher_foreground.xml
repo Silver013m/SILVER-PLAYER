@@ -5,41 +5,24 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
+    <!-- Minimal silver S mark -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M23,54 C23,28 38,17 54,17 C70,17 85,28 85,54"
-        android:strokeColor="#DCE8FF"
-        android:strokeWidth="5"
-        android:strokeLineCap="round" />
+        android:pathData="M70,29 C64,23 55,20 45,23 C34,26 29,35 34,43 C38,49 48,51 58,54 C70,58 76,64 73,74 C70,85 57,90 44,86 C37,84 31,80 27,75"
+        android:strokeColor="#E7E9ED"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 
+    <!-- Gold playback accent -->
     <path
-        android:fillColor="#111827"
-        android:pathData="M18,47 C18,42 22,39 27,39 L31,39 L31,69 L27,69 C22,69 18,66 18,61 Z" />
-    <path
-        android:fillColor="#111827"
-        android:pathData="M90,47 C90,42 86,39 81,39 L77,39 L77,69 L81,69 C86,69 90,66 90,61 Z" />
-    <path
-        android:fillColor="#28C8FF"
-        android:pathData="M23,45 L27,45 L27,63 L23,63 Z" />
-    <path
-        android:fillColor="#A83CFF"
-        android:pathData="M81,45 L85,45 L85,63 L81,63 Z" />
+        android:fillColor="#D6AD58"
+        android:pathData="M54,39 L54,69 L78,54 Z" />
 
-    <path
-        android:fillColor="#DCE5F5"
-        android:pathData="M68,34 C65,29 58,27 51,29 L42,32 C34,35 34,45 42,48 L61,55 C65,57 64,61 60,63 L47,67 C42,68 37,66 34,62 L29,68 C34,75 43,78 52,75 L63,71 C74,67 75,54 64,50 L46,43 C42,41 43,38 47,37 L56,34 C60,33 64,34 67,38 Z" />
-
-    <path
-        android:fillColor="#8B35FF"
-        android:pathData="M51,43 L51,61 L68,52 Z" />
-    <path
-        android:fillColor="#35D5FF"
-        android:pathData="M51,43 L51,52 L60,52 Z" />
-
-    <path android:fillColor="#A83CFF" android:pathData="M31,86 L35,86 L35,94 L31,94 Z" />
-    <path android:fillColor="#8B35FF" android:pathData="M40,82 L44,82 L44,94 L40,94 Z" />
-    <path android:fillColor="#4D63FF" android:pathData="M49,77 L53,77 L53,94 L49,94 Z" />
-    <path android:fillColor="#287DFF" android:pathData="M58,80 L62,80 L62,94 L58,94 Z" />
-    <path android:fillColor="#28C8FF" android:pathData="M67,84 L71,84 L71,94 L67,94 Z" />
-    <path android:fillColor="#28C8FF" android:pathData="M76,87 L80,87 L80,94 L76,94 Z" />
+    <!-- Compact equalizer signature -->
+    <path android:fillColor="#D6AD58" android:pathData="M24,83 L29,83 L29,91 L24,91 Z" />
+    <path android:fillColor="#D6AD58" android:pathData="M34,78 L39,78 L39,91 L34,91 Z" />
+    <path android:fillColor="#D6AD58" android:pathData="M44,74 L49,74 L49,91 L44,91 Z" />
+    <path android:fillColor="#D6AD58" android:pathData="M54,78 L59,78 L59,91 L54,91 Z" />
+    <path android:fillColor="#D6AD58" android:pathData="M64,83 L69,83 L69,91 L64,91 Z" />
 </vector>
