@@ -1531,9 +1531,31 @@ fun SilverPlayerApp() {
                         }
 
                         items(onlineTracks, key = { it.id }) { track ->
-                            OnlineTrackRow(track = track) {
-                                playOnlineStream(track.title, track.artist, track.streamUrl)
-                            }
+                            OnlineTrackRow(
+                                track = track,
+                                onClick = {
+                                    playOnlineStream(track.title, track.artist, track.streamUrl)
+                                },
+                                onDownload = if (!track.isPreview && track.source == "Audius") {
+                                    {
+                                        runCatching {
+                                            enqueueOnlineTrackDownload(context, track)
+                                        }.onSuccess {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                "Download added to queue",
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
+                                        }.onFailure {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                it.message ?: "Could not start download",
+                                                android.widget.Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    }
+                                } else null
+                            )
                         }
                     }
 
