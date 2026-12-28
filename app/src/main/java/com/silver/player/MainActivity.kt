@@ -1388,10 +1388,50 @@ fun SilverPlayerApp() {
                     // Iranian music platforms only
 
                     else if (selectedTab == "Online") {
-                        item(key = "iranian_music_intro") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("IRANIAN MUSIC PLATFORMS", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                Text("Browse Persian music through the platforms' official websites. Playback and downloads follow each site's own rules.", color = Muted, fontSize = 12.sp)
+                        item(key = "iranian_live_header") {
+                            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("LIVE • IRANIAN RADIO", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text("Play public live streams directly inside SILVER PLAYER.", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        items(IranianLiveStations, key = { "live_" + it.id }) { station ->
+                            IranianLiveStationRow(
+                                station = station,
+                                onPlay = {
+                                    val activePlayer = controller
+                                    if (activePlayer == null) {
+                                        errorMessage = "Player is still connecting."
+                                    } else {
+                                        try {
+                                            val item = MediaItem.Builder()
+                                                .setUri(station.streamUrl)
+                                                .setMediaMetadata(
+                                                    MediaMetadata.Builder()
+                                                        .setTitle(station.name)
+                                                        .setArtist("Iran Seda • Live")
+                                                        .build()
+                                                )
+                                                .build()
+                                            activePlayer.setMediaItem(item)
+                                            activePlayer.prepare()
+                                            activePlayer.play()
+                                            currentTitle = station.name
+                                            currentArtist = "Iran Seda • Live"
+                                            currentArtworkUri = null
+                                            selectedTab = "NowPlaying"
+                                            errorMessage = ""
+                                        } catch (_: Exception) {
+                                            errorMessage = "Could not start " + station.name + "."
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                        item(key = "iranian_platforms_header") {
+                            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Spacer(Modifier.height(8.dp))
+                                Text("IRANIAN MUSIC PLATFORMS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("Open each platform's official service for its song catalogue.", color = Muted, fontSize = 12.sp)
                             }
                         }
                         items(IranianMusicSites, key = { it.id }) { site ->
