@@ -7,7 +7,6 @@ import androidx.media3.common.C
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import android.os.Handler
-import android.os.SystemClock
 
 class PlaybackService : MediaSessionService() {
 
@@ -21,7 +20,6 @@ class PlaybackService : MediaSessionService() {
     private lateinit var crossfadeHandler: Handler
     private var crossfadeDurationMs = 0L
     private var crossfadeTargetIndex = androidx.media3.common.C.INDEX_UNSET
-    private var crossfadeStartedAt = 0L
     private var crossfadePreferenceListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     private val crossfadeTick = object : Runnable {
@@ -44,10 +42,9 @@ class PlaybackService : MediaSessionService() {
             }
 
             val remaining = currentDuration - player.currentPosition
-            if (crossfadeTargetIndex == androidx.media3.common.C.INDEX_UNSET && remaining in 1..fadeMs) {
+            if (crossfadeTargetIndex == androidx.media3.common.C.INDEX_UNSET && remaining > 0L && remaining <= fadeMs) {
                 try {
                     crossfadeTargetIndex = nextIndex
-                    crossfadeStartedAt = SystemClock.elapsedRealtime()
                     crossfadePlayer.setMediaItem(player.getMediaItemAt(nextIndex))
                     crossfadePlayer.volume = 0f
                     crossfadePlayer.prepare()
