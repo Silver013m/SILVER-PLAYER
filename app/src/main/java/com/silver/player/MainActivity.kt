@@ -184,6 +184,7 @@ fun SilverPlayerApp() {
     }
 
     var volumeLevelingEnabled by remember { mutableStateOf(preferences.getBoolean("volume_leveling_enabled", false)) }
+    var crossfadeDurationMs by remember { mutableIntStateOf(preferences.getInt("crossfade_duration_ms", 0)) }
     var audioSessionId by remember { mutableIntStateOf(preferences.getInt("audio_session_id", 0)) }
 
     var playing by remember {
@@ -1131,6 +1132,39 @@ fun SilverPlayerApp() {
                                                 },
                                                 colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF080808), checkedTrackColor = NeonBlue)
                                             )
+                                        }
+                                        HorizontalDivider(color = Color(0xFF302719))
+                                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text("Gapless playback", color = Color.White, fontWeight = FontWeight.Medium)
+                                                    Text("Keep consecutive tracks playing without an intentional pause", color = Muted, fontSize = 11.sp)
+                                                }
+                                                Text("ON", color = NeonBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                            }
+                                            HorizontalDivider(color = Color(0xFF302719))
+                                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Column(Modifier.weight(1f)) {
+                                                        Text("Crossfade", color = Color.White, fontWeight = FontWeight.Medium)
+                                                        Text(if (crossfadeDurationMs == 0) "Off" else "Overlap tracks for ${crossfadeDurationMs / 1000} seconds", color = Muted, fontSize = 11.sp)
+                                                    }
+                                                    Text(if (crossfadeDurationMs == 0) "OFF" else "${crossfadeDurationMs / 1000}s", color = NeonBlue, fontWeight = FontWeight.Bold)
+                                                }
+                                                Slider(
+                                                    value = crossfadeDurationMs.toFloat() / 1000f,
+                                                    onValueChange = { crossfadeDurationMs = (it * 1000f).toInt() },
+                                                    onValueChangeFinished = { preferences.edit().putInt("crossfade_duration_ms", crossfadeDurationMs).apply() },
+                                                    valueRange = 0f..12f,
+                                                    steps = 11,
+                                                    colors = SliderDefaults.colors(thumbColor = NeonBlue, activeTrackColor = NeonBlue, inactiveTrackColor = Color(0xFF493F2B))
+                                                )
+                                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                    Text("Off", color = Muted, fontSize = 10.sp)
+                                                    Text("6 sec", color = Muted, fontSize = 10.sp)
+                                                    Text("12 sec", color = Muted, fontSize = 10.sp)
+                                                }
+                                            }
                                         }
                                         HorizontalDivider(color = Color(0xFF302719))
                                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
