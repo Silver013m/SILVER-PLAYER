@@ -1287,6 +1287,9 @@ fun SilverPlayerApp() {
                     }
 
                     else if (selectedTab == "Tools") {
+                        item(key = "tools_downloads") {
+                            ExploreCard(title = "Download Manager", subtitle = "Manage permitted audio downloads", icon = Icons.Default.Download, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Downloads" })
+                        }
                         item(key = "tools_equalizer") {
                             ExploreCard(title = "Professional Equalizer", subtitle = "Live system audio effects and frequency tuning", icon = Icons.Default.Tune, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Equalizer" })
                         }
@@ -1562,6 +1565,10 @@ fun SilverPlayerApp() {
                                 playOnlineStream(track.title, track.artist, track.previewUrl)
                             }
                         }
+                    }
+
+                    else if (selectedTab == "Downloads") {
+                        item(key = "downloads_screen") { DownloadManagerScreen() }
                     }
 
                     else if (selectedTab == "Radio") {
