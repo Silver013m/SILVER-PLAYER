@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -130,7 +131,8 @@ fun NowPlayingScreen(
 
         Spacer(Modifier.height(20.dp))
         Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).aspectRatio(1f)
+            modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 340.dp).aspectRatio(1f)
+                .scale(if (playing) glowScale else 1f)
                 .clip(RoundedCornerShape(30.dp))
                 .background(Brush.linearGradient(listOf(animatedAccent.copy(alpha = 0.48f), Color(0xFF17130A), Color(0xFF090909))))
                 .border(1.dp, animatedAccent.copy(alpha = 0.62f), RoundedCornerShape(30.dp)),
