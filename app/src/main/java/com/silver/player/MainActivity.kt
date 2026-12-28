@@ -1235,7 +1235,7 @@ fun SilverPlayerApp() {
                         item(key = "home_explore_row_two") {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFFD4AF37), modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
-                                ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFFF7C9F), modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
+                                ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFD4AF37), modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
                             }
                         }
                         item(key = "home_collection_heading") {
@@ -1779,7 +1779,7 @@ fun AudioTrackRow(
                     contentDescription = "Favorite",
 
                     tint = if (isFavorite)
-                        Color(0xFFFF4F83)
+                        Color(0xFFD4AF37)
                     else
                         Muted
                 )
