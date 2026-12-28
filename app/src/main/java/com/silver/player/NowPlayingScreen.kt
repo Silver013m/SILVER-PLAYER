@@ -3,6 +3,7 @@ package com.silver.player
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.text.Html
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloat
@@ -40,6 +41,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -139,6 +141,53 @@ private suspend fun loadSilverLyrics(title: String, artist: String, durationMs: 
         } catch (_: Exception) { Pair(emptyList<SilverLyricLine>(), false) }
     }
 
+
+private suspend fun translateSilverLyricsToPersian(
+    lines: List<SilverLyricLine>,
+    sourceLanguage: String
+): List<String> = withContext(Dispatchers.IO) {
+    val translated = MutableList(lines.size) { "" }
+    var usedCharacters = 0
+    for (index in lines.indices) {
+        val original = lines[index].text.trim()
+        if (original.isBlank()) continue
+        val byteCount = original.toByteArray(Charsets.UTF_8).size
+        // MyMemory accepts up to 500 bytes per request and 5,000 anonymous characters per day.
+        if (byteCount > 480 || usedCharacters + original.length > 4500) {
+            translated[index] = ""
+            continue
+        }
+        try {
+            val url = "https://api.mymemory.translated.net/get?q=" +
+                URLEncoder.encode(original, "UTF-8") + "&langpair=" + sourceLanguage + "%7Cfa&mt=1"
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10000
+                readTimeout = 12000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "SILVER-PLAYER/1.0 (Android)")
+            }
+            val body = try {
+                if (connection.responseCode == HttpURLConnection.HTTP_OK)
+                    connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                else ""
+            } finally { connection.disconnect() }
+            if (body.isNotBlank()) {
+                val json = JSONObject(body)
+                if (json.optInt("responseStatus") == 200) {
+                    val rawTranslation = json.optJSONObject("responseData")?.optString("translatedText", "").orEmpty()
+                    translated[index] = Html.fromHtml(rawTranslation, Html.FROM_HTML_MODE_LEGACY).toString()
+                    usedCharacters += original.length
+                }
+            }
+        } catch (_: Exception) {
+            // Keep the original lyric visible when a translation request fails.
+        }
+        if (index < lines.lastIndex) delay(180)
+    }
+    translated
+}
+
 @Composable
 fun NowPlayingScreen(
     title: String,
@@ -169,6 +218,10 @@ fun NowPlayingScreen(
     var lyricsSynced by remember(title, artist) { mutableStateOf(false) }
     var lyricsLoading by remember(title, artist) { mutableStateOf(false) }
     var lyricsExpanded by remember { mutableStateOf(true) }
+    var translationEnabled by remember(title, artist) { mutableStateOf(false) }
+    var translationLanguage by remember(title, artist) { mutableStateOf("en") }
+    var translatedLyrics by remember(title, artist) { mutableStateOf<List<String>>(emptyList()) }
+    var translationLoading by remember(title, artist) { mutableStateOf(false) }
     val lyricsListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val lrcPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -198,6 +251,17 @@ fun NowPlayingScreen(
             lyricsLoading = false
         } else {
             lyricsLoading = false
+        }
+    }
+
+    LaunchedEffect(lyricLines, translationEnabled, translationLanguage) {
+        translatedLyrics = emptyList()
+        if (translationEnabled && lyricLines.isNotEmpty()) {
+            translationLoading = true
+            translatedLyrics = translateSilverLyricsToPersian(lyricLines, translationLanguage)
+            translationLoading = false
+        } else {
+            translationLoading = false
         }
     }
 
@@ -424,6 +488,33 @@ fun NowPlayingScreen(
                         Text(if (lyricsExpanded) "HIDE" else "SHOW", color = Color(0xFFF5D76E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("TRANSLATE TO فارسی", color = Color(0xFFA8A8A8), fontSize = 9.sp)
+                    TextButton(onClick = { translationLanguage = "en"; translationEnabled = true }) {
+                        Text("EN → FA", color = if (translationLanguage == "en") Color(0xFFF5D76E) else Color(0xFF8A867D), fontSize = 9.sp)
+                    }
+                    TextButton(onClick = { translationLanguage = "tr"; translationEnabled = true }) {
+                        Text("TR → FA", color = if (translationLanguage == "tr") Color(0xFFF5D76E) else Color(0xFF8A867D), fontSize = 9.sp)
+                    }
+                    TextButton(onClick = {
+                        translationEnabled = !translationEnabled
+                        if (!translationEnabled) translatedLyrics = emptyList()
+                    }) {
+                        Text(if (translationEnabled) "OFF" else "ON", color = Color(0xFFD4AF37), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (translationLoading) {
+                    Text("Translating lyrics to Persian…", color = Color(0xFFF5D76E), fontSize = 10.sp)
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color(0xFFD4AF37),
+                        trackColor = Color(0xFF393329)
+                    )
+                }
                 if (lyricsExpanded) {
                     Spacer(Modifier.height(8.dp))
                     when {
@@ -440,23 +531,40 @@ fun NowPlayingScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             itemsIndexed(lyricLines) { index, line ->
-                                Text(
-                                    line.text,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = if (index == activeLyricIndex) Color(0xFFF5D76E) else Color(0xFF85817A),
-                                    fontSize = if (index == activeLyricIndex) 17.sp else 13.sp,
-                                    fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    lineHeight = 22.sp
-                                )
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        line.text,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = if (index == activeLyricIndex) Color(0xFFF5D76E) else Color(0xFF85817A),
+                                        fontSize = if (index == activeLyricIndex) 17.sp else 13.sp,
+                                        fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        lineHeight = 22.sp
+                                    )
+                                    translatedLyrics.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { translated ->
+                                        Text(
+                                            translated,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = Color(0xFFB7A77B),
+                                            fontSize = 13.sp,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            lineHeight = 20.sp
+                                        )
+                                    }
+                                }
                             }
                         }
                         else -> Column(
                             Modifier.fillMaxWidth().heightIn(max = 230.dp).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            lyricLines.forEach { line ->
-                                Text(line.text, color = Color(0xFFD8D3C8), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            lyricLines.forEachIndexed { index, line ->
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(line.text, color = Color(0xFFD8D3C8), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    translatedLyrics.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { translated ->
+                                        Text(translated, color = Color(0xFFB7A77B), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    }
+                                }
                             }
                         }
                     }
