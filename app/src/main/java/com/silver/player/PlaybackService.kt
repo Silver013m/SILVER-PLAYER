@@ -2,6 +2,8 @@
 package com.silver.player
 
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import android.os.Handler
@@ -75,6 +77,13 @@ class PlaybackService : MediaSessionService() {
         }
         crossfadePlayer = ExoPlayer.Builder(this).build().apply {
             setHandleAudioBecomingNoisy(false)
+            setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                false
+            )
         }
         crossfadeHandler = Handler(mainLooper)
 
