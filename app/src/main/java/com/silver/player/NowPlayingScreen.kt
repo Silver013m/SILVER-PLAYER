@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -46,50 +48,95 @@ import org.json.JSONObject
 
 private data class SilverLyricLine(val timeMs: Long?, val text: String)
 
+private fun normalizePersianLyricsQuery(value: String): String =
+    value.lowercase().replace('ي', 'ی').replace('ى', 'ی').replace('ك', 'ک')
+        .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
+        .replace(Regex("[\\u200c\\u200f\\u202a-\\u202e]"), " ")
+        .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+
+private fun parseSilverLrc(source: String): List<SilverLyricLine> {
+    val parsed = mutableListOf<SilverLyricLine>()
+    val stamp = Regex("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]")
+    source.lineSequence().forEach { raw ->
+        val matches = stamp.findAll(raw).toList()
+        val lyricText = stamp.replace(raw, "").trim()
+        if (matches.isNotEmpty() && lyricText.isNotBlank()) matches.forEach { match ->
+            val minutes = match.groupValues[1].toLongOrNull() ?: 0L
+            val seconds = match.groupValues[2].toLongOrNull() ?: 0L
+            val fractionText = match.groupValues[3]
+            val fraction = when (fractionText.length) {
+                1 -> (fractionText.toLongOrNull() ?: 0L) * 100L
+                2 -> (fractionText.toLongOrNull() ?: 0L) * 10L
+                else -> fractionText.take(3).toLongOrNull() ?: 0L
+            }
+            parsed.add(SilverLyricLine((minutes * 60L + seconds) * 1000L + fraction, lyricText))
+        }
+    }
+    return parsed.sortedBy { it.timeMs ?: 0L }
+}
+
 private suspend fun loadSilverLyrics(title: String, artist: String, durationMs: Long): Pair<List<SilverLyricLine>, Boolean> =
     withContext(Dispatchers.IO) {
-        var connection: HttpURLConnection? = null
-        try {
-            val query = "track_name=" + URLEncoder.encode(title, "UTF-8") +
-                "&artist_name=" + URLEncoder.encode(artist, "UTF-8") +
-                "&duration=" + (durationMs / 1000L).coerceAtLeast(1L)
-            connection = (URL("https://lrclib.net/api/get?" + query).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 10000
-                readTimeout = 12000
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "SILVER-PLAYER/1.0 (Android)")
-            }
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                return@withContext Pair(emptyList<SilverLyricLine>(), false)
-            }
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val json = JSONObject(body)
-            val synced = json.optString("syncedLyrics", "")
-            if (synced.isNotBlank() && synced != "null") {
-                val parsed = mutableListOf<SilverLyricLine>()
-                val stamp = Regex("\\[(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?\\]")
-                synced.lineSequence().forEach { raw ->
-                    val matches = stamp.findAll(raw).toList()
-                    val lyricText = stamp.replace(raw, "").trim()
-                    if (matches.isNotEmpty()) {
-                        matches.forEach { match ->
-                            val minutes = match.groupValues[1].toLongOrNull() ?: 0L
-                            val seconds = match.groupValues[2].toLongOrNull() ?: 0L
-                            val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
-                            parsed.add(SilverLyricLine((minutes * 60L + seconds) * 1000L + fraction, lyricText))
-                        }
-                    }
+        fun request(url: String): String? {
+            var connection: HttpURLConnection? = null
+            return try {
+                connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"; connectTimeout = 10000; readTimeout = 12000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", "SILVER-PLAYER/1.0 (Android)")
                 }
-                return@withContext Pair(parsed.sortedBy { it.timeMs ?: 0L }, true)
-            }
-            val plain = json.optString("plainLyrics", "")
-            Pair(plain.lineSequence().map { SilverLyricLine(null, it) }.filter { it.text.isNotBlank() }.toList(), false)
-        } catch (_: Exception) {
-            Pair(emptyList<SilverLyricLine>(), false)
-        } finally {
-            connection?.disconnect()
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) null
+                else connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } catch (_: Exception) { null } finally { connection?.disconnect() }
         }
+        try {
+            val normalizedTitle = normalizePersianLyricsQuery(title)
+            val normalizedArtist = normalizePersianLyricsQuery(artist)
+            val duration = (durationMs / 1000L).coerceAtLeast(1L)
+            val exactQuery = "track_name=" + URLEncoder.encode(title, "UTF-8") +
+                "&artist_name=" + URLEncoder.encode(artist, "UTF-8") + "&duration=" + duration
+            val exactBody = request("https://lrclib.net/api/get?" + exactQuery)
+            if (exactBody != null) {
+                val exactJson = JSONObject(exactBody)
+                val synced = exactJson.optString("syncedLyrics", "")
+                if (synced.isNotBlank() && synced != "null") {
+                    val parsed = parseSilverLrc(synced)
+                    if (parsed.isNotEmpty()) return@withContext Pair(parsed, true)
+                }
+                val plain = exactJson.optString("plainLyrics", "")
+                val plainLines = plain.lineSequence().map { SilverLyricLine(null, it.trim()) }.filter { it.text.isNotBlank() }.toList()
+                if (plainLines.isNotEmpty()) return@withContext Pair(plainLines, false)
+            }
+            val terms = linkedSetOf(title + " " + artist, normalizedTitle + " " + normalizedArtist, title, artist)
+            for (term in terms.filter { it.isNotBlank() }) {
+                val body = request("https://lrclib.net/api/search?q=" + URLEncoder.encode(term, "UTF-8")) ?: continue
+                val results = try { org.json.JSONArray(body) } catch (_: Exception) { continue }
+                var best: JSONObject? = null
+                var bestScore = 0
+                for (i in 0 until results.length()) {
+                    val item = results.optJSONObject(i) ?: continue
+                    val candidateTitle = normalizePersianLyricsQuery(item.optString("trackName"))
+                    val candidateArtist = normalizePersianLyricsQuery(item.optString("artistName"))
+                    val titleMatch = candidateTitle == normalizedTitle ||
+                        (normalizedTitle.length >= 4 && candidateTitle.contains(normalizedTitle)) ||
+                        (candidateTitle.length >= 4 && normalizedTitle.contains(candidateTitle))
+                    val artistMatch = normalizedArtist.isBlank() || candidateArtist == normalizedArtist ||
+                        candidateArtist.contains(normalizedArtist) || normalizedArtist.contains(candidateArtist)
+                    val score = (if (titleMatch) 2 else 0) + (if (artistMatch) 1 else 0)
+                    if (score >= 2 && score > bestScore) { best = item; bestScore = score }
+                }
+                val candidate = best ?: continue
+                val synced = candidate.optString("syncedLyrics", "")
+                if (synced.isNotBlank() && synced != "null") {
+                    val parsed = parseSilverLrc(synced)
+                    if (parsed.isNotEmpty()) return@withContext Pair(parsed, true)
+                }
+                val plain = candidate.optString("plainLyrics", "")
+                val plainLines = plain.lineSequence().map { SilverLyricLine(null, it.trim()) }.filter { it.text.isNotBlank() }.toList()
+                if (plainLines.isNotEmpty()) return@withContext Pair(plainLines, false)
+            }
+            Pair(emptyList<SilverLyricLine>(), false)
+        } catch (_: Exception) { Pair(emptyList<SilverLyricLine>(), false) }
     }
 
 @Composable
@@ -123,6 +170,20 @@ fun NowPlayingScreen(
     var lyricsLoading by remember(title, artist) { mutableStateOf(false) }
     var lyricsExpanded by remember { mutableStateOf(true) }
     val lyricsListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val lrcPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val imported = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            }.getOrNull()
+            if (!imported.isNullOrBlank()) {
+                val parsed = parseSilverLrc(imported)
+                lyricLines = if (parsed.isNotEmpty()) parsed else imported.lineSequence()
+                    .map { SilverLyricLine(null, it.trim()) }.filter { it.text.isNotBlank() }.toList()
+                lyricsSynced = parsed.isNotEmpty()
+                lyricsExpanded = true
+            }
+        }
+    }
     val activeLyricIndex = lyricLines.indexOfLast { it.timeMs != null && it.timeMs <= position }.coerceAtLeast(0)
 
     LaunchedEffect(title, artist, duration) {
@@ -351,10 +412,13 @@ fun NowPlayingScreen(
                     Column(Modifier.weight(1f)) {
                         Text("LIVE LYRICS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
                         Text(
-                            if (lyricsLoading) "Finding lyrics..." else if (lyricsSynced) "Synchronized with playback" else if (lyricLines.isNotEmpty()) "Lyrics available • no timing data" else "Lyrics not found for this track",
+                            if (lyricsLoading) "Finding lyrics..." else if (lyricsSynced) "Synchronized with playback" else if (lyricLines.isNotEmpty()) "Lyrics available • no timing data" else "Lyrics not found • Open an LRC file",
                             color = Color(0xFFA8A8A8),
                             fontSize = 9.sp
                         )
+                    }
+                    TextButton(onClick = { lrcPicker.launch(arrayOf("text/*", "application/octet-stream")) }) {
+                        Text("OPEN LRC", color = Color(0xFFD4AF37), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                     TextButton(onClick = { lyricsExpanded = !lyricsExpanded }) {
                         Text(if (lyricsExpanded) "HIDE" else "SHOW", color = Color(0xFFF5D76E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
