@@ -942,7 +942,20 @@ fun SilverPlayerApp() {
                                     preferences.edit().putFloat("playback_speed", speed).apply()
                                     controller?.setPlaybackParameters(PlaybackParameters(speed, 1f))
                                 },
-                                onSleepTimer = { showSleepTimer = true }
+                                onSleepTimer = { showSleepTimer = true },
+                                onLyricsUpdate = { lyric, translated ->
+                                    controller?.let { player ->
+                                        val index = player.currentMediaItemIndex
+                                        if (index in 0 until player.mediaItemCount) {
+                                            val currentItem = player.getMediaItemAt(index)
+                                            val metadata = currentItem.mediaMetadata.buildUpon()
+                                                .setArtist(if (lyric.isBlank()) currentArtist else "$currentArtist • $lyric")
+                                                .setAlbumTitle(translated.ifBlank { "SILVER PLAYER" })
+                                                .build()
+                                            player.replaceMediaItem(index, currentItem.buildUpon().setMediaMetadata(metadata).build())
+                                        }
+                                    }
+                                }
                             )
                         }
                     }
