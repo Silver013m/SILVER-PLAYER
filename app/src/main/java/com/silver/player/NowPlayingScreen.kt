@@ -13,6 +13,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,6 +36,61 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import org.json.JSONObject
+
+
+private data class SilverLyricLine(val timeMs: Long?, val text: String)
+
+private suspend fun loadSilverLyrics(title: String, artist: String, durationMs: Long): Pair<List<SilverLyricLine>, Boolean> =
+    withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            val query = "track_name=" + URLEncoder.encode(title, "UTF-8") +
+                "&artist_name=" + URLEncoder.encode(artist, "UTF-8") +
+                "&duration=" + (durationMs / 1000L).coerceAtLeast(1L)
+            connection = (URL("https://lrclib.net/api/get?" + query).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10000
+                readTimeout = 12000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "SILVER-PLAYER/1.0 (Android)")
+            }
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                return@withContext Pair(emptyList<SilverLyricLine>(), false)
+            }
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val json = JSONObject(body)
+            val synced = json.optString("syncedLyrics", "")
+            if (synced.isNotBlank() && synced != "null") {
+                val parsed = mutableListOf<SilverLyricLine>()
+                val stamp = Regex("\\[(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?\\]")
+                synced.lineSequence().forEach { raw ->
+                    val matches = stamp.findAll(raw).toList()
+                    val lyricText = stamp.replace(raw, "").trim()
+                    if (matches.isNotEmpty()) {
+                        matches.forEach { match ->
+                            val minutes = match.groupValues[1].toLongOrNull() ?: 0L
+                            val seconds = match.groupValues[2].toLongOrNull() ?: 0L
+                            val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
+                            parsed.add(SilverLyricLine((minutes * 60L + seconds) * 1000L + fraction, lyricText))
+                        }
+                    }
+                }
+                return@withContext Pair(parsed.sortedBy { it.timeMs ?: 0L }, true)
+            }
+            val plain = json.optString("plainLyrics", "")
+            Pair(plain.lineSequence().map { SilverLyricLine(null, it) }.filter { it.text.isNotBlank() }.toList(), false)
+        } catch (_: Exception) {
+            Pair(emptyList<SilverLyricLine>(), false)
+        } finally {
+            connection?.disconnect()
+        }
+    }
 
 @Composable
 fun NowPlayingScreen(
@@ -61,6 +118,33 @@ fun NowPlayingScreen(
         mutableFloatStateOf(position.toFloat().coerceIn(0f, duration.coerceAtLeast(1L).toFloat()))
     }
     val context = LocalContext.current
+    var lyricLines by remember(title, artist) { mutableStateOf<List<SilverLyricLine>>(emptyList()) }
+    var lyricsSynced by remember(title, artist) { mutableStateOf(false) }
+    var lyricsLoading by remember(title, artist) { mutableStateOf(false) }
+    var lyricsExpanded by remember { mutableStateOf(true) }
+    val lyricsListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val activeLyricIndex = lyricLines.indexOfLast { it.timeMs != null && it.timeMs <= position }.coerceAtLeast(0)
+
+    LaunchedEffect(title, artist, duration) {
+        lyricLines = emptyList()
+        lyricsSynced = false
+        if (duration > 0L && title.isNotBlank() && artist.isNotBlank() &&
+            title != "No song selected" && !artist.contains("Live", ignoreCase = true)) {
+            lyricsLoading = true
+            val result = loadSilverLyrics(title, artist, duration)
+            lyricLines = result.first
+            lyricsSynced = result.second
+            lyricsLoading = false
+        } else {
+            lyricsLoading = false
+        }
+    }
+
+    LaunchedEffect(activeLyricIndex, lyricsExpanded, lyricsSynced) {
+        if (lyricsExpanded && lyricsSynced && activeLyricIndex >= 0 && lyricLines.isNotEmpty()) {
+            lyricsListState.animateScrollToItem(activeLyricIndex)
+        }
+    }
     var artwork by remember(artworkUri) { mutableStateOf<Bitmap?>(null) }
     var artworkAccent by remember(artworkUri) { mutableStateOf(Color(0xFFD4AF37)) }
     val animatedAccent by animateColorAsState(
@@ -249,6 +333,70 @@ fun NowPlayingScreen(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
+        }
+
+
+        Spacer(Modifier.height(16.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD4AF37).copy(alpha = 0.38f))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Lyrics, contentDescription = null, tint = Color(0xFFF5D76E), modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("LIVE LYRICS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
+                        Text(
+                            if (lyricsLoading) "Finding lyrics..." else if (lyricsSynced) "Synchronized with playback" else if (lyricLines.isNotEmpty()) "Lyrics available • no timing data" else "Lyrics not found for this track",
+                            color = Color(0xFFA8A8A8),
+                            fontSize = 9.sp
+                        )
+                    }
+                    TextButton(onClick = { lyricsExpanded = !lyricsExpanded }) {
+                        Text(if (lyricsExpanded) "HIDE" else "SHOW", color = Color(0xFFF5D76E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (lyricsExpanded) {
+                    Spacer(Modifier.height(8.dp))
+                    when {
+                        lyricsLoading -> Box(Modifier.fillMaxWidth().height(116.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = Color(0xFFD4AF37), modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
+                        }
+                        lyricLines.isEmpty() -> Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+                            Text("No lyrics found. Try another track or check the song metadata.", color = Color(0xFFAAA5BA), fontSize = 11.sp)
+                        }
+                        lyricsSynced -> LazyColumn(
+                            state = lyricsListState,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp, max = 230.dp),
+                            contentPadding = PaddingValues(vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            itemsIndexed(lyricLines) { index, line ->
+                                Text(
+                                    line.text,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = if (index == activeLyricIndex) Color(0xFFF5D76E) else Color(0xFF85817A),
+                                    fontSize = if (index == activeLyricIndex) 17.sp else 13.sp,
+                                    fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    lineHeight = 22.sp
+                                )
+                            }
+                        }
+                        else -> Column(
+                            Modifier.fillMaxWidth().heightIn(max = 230.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            lyricLines.forEach { line ->
+                                Text(line.text, color = Color(0xFFD8D3C8), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                }
             }
         }
 
