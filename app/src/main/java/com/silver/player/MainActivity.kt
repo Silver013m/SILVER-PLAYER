@@ -475,7 +475,7 @@ fun SilverPlayerApp() {
                 0L
             }
 
-            delay(1000)
+            delay(250)
         }
     }
 
