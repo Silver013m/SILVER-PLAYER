@@ -184,6 +184,7 @@ fun SilverPlayerApp() {
     }
 
     var volumeLevelingEnabled by remember { mutableStateOf(preferences.getBoolean("volume_leveling_enabled", false)) }
+    var audioSessionId by remember { mutableIntStateOf(preferences.getInt("audio_session_id", 0)) }
 
     var playing by remember {
         mutableStateOf(false)
@@ -373,6 +374,7 @@ fun SilverPlayerApp() {
             {
                 try {
                     controller = controllerFuture.get()
+                    audioSessionId = preferences.getInt("audio_session_id", 0)
                 } catch (e: Exception) {
                     errorMessage =
                         "Playback service connection failed."
@@ -1066,6 +1068,10 @@ fun SilverPlayerApp() {
                             }
                         }
                     }
+                    else if (selectedTab == "Equalizer") {
+                        item(key = "gold_equalizer_screen") { GoldEqualizerScreen(audioSessionId, preferences) }
+                    }
+
                     else if (selectedTab == "Settings") {
                         item(key = "settings_appearance") {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1281,6 +1287,9 @@ fun SilverPlayerApp() {
                     }
 
                     else if (selectedTab == "Tools") {
+                        item(key = "tools_equalizer") {
+                            ExploreCard(title = "Professional Equalizer", subtitle = "Live system audio effects and frequency tuning", icon = Icons.Default.Tune, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Equalizer" })
+                        }
                         item(key = "tools_settings") {
                             ExploreCard(title = "Player Settings", subtitle = "Gold Luxury appearance and playback controls", icon = Icons.Default.Settings, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Settings" })
                         }
@@ -2229,6 +2238,85 @@ private fun PlaylistTrackRow(
             IconButton(onClick = onRemove) {
                 Icon(Icons.Default.Delete, contentDescription = "Remove from playlist", tint = Color(0xFFFF6B80))
             }
+        }
+    }
+}
+
+@Composable
+private fun GoldEqualizerScreen(audioSessionId: Int, preferences: android.content.SharedPreferences) {
+    val gold = Color(0xFFD4AF37)
+    val shine = Color(0xFFF5D76E)
+    val effect = remember(audioSessionId) {
+        if (audioSessionId > 0) try { android.media.audiofx.Equalizer(0, audioSessionId) } catch (_: Exception) { null } else null
+    }
+    DisposableEffect(effect) { onDispose { try { effect?.release() } catch (_: Exception) {} } }
+    val count = effect?.numberOfBands?.toInt() ?: 0
+    val limits = try { effect?.bandLevelRange ?: shortArrayOf(-1500, 1500) } catch (_: Exception) { shortArrayOf(-1500, 1500) }
+    var enabled by remember { mutableStateOf(preferences.getBoolean("equalizer_enabled", false)) }
+    var error by remember { mutableStateOf(false) }
+    var levels by remember(effect) {
+        mutableStateOf((0 until count).map { i ->
+            try {
+                val saved = preferences.getInt("eq_band_$i", Int.MIN_VALUE)
+                if (saved == Int.MIN_VALUE) effect!!.getBandLevel(i.toShort()) else saved.toShort()
+            } catch (_: Exception) { 0.toShort() }
+        })
+    }
+    Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, gold.copy(alpha = .4f))) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("SILVER SOUND ENGINE", color = shine, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text(if (effect == null) "Start playback to connect audio effects" else "Connected to active audio session", color = Muted, fontSize = 11.sp)
+                }
+                Switch(checked = enabled, onCheckedChange = {
+                    enabled = it
+                    preferences.edit().putBoolean("equalizer_enabled", it).apply()
+                    try { effect?.enabled = it; error = effect == null } catch (_: Exception) { error = true }
+                }, colors = SwitchDefaults.colors(checkedThumbColor = Color.Black, checkedTrackColor = gold))
+            }
+        }
+        Text("FREQUENCY CONTROL", color = shine, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        if (count > 0) {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, gold.copy(alpha = .3f))) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Row(Modifier.fillMaxWidth().height(235.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        repeat(count) { i ->
+                            val hz = try { effect!!.getCenterFreq(i.toShort()) / 1000 } catch (_: Exception) { 0 }
+                            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Text("${levels[i].toInt() / 100}dB", color = shine, fontSize = 8.sp)
+                                Slider(value = levels[i].toFloat(), onValueChange = { v ->
+                                    val level = v.toInt().toShort()
+                                    levels = levels.toMutableList().also { it[i] = level }
+                                    try { effect?.setBandLevel(i.toShort(), level) } catch (_: Exception) { error = true }
+                                }, onValueChangeFinished = { preferences.edit().putInt("eq_band_$i", levels[i].toInt()).apply() },
+                                    valueRange = limits[0].toFloat()..limits[1].toFloat(), modifier = Modifier.weight(1f),
+                                    colors = SliderDefaults.colors(thumbColor = shine, activeTrackColor = gold, inactiveTrackColor = Color(0xFF493F2B)))
+                                Text(if (hz >= 1000) "${hz / 1000}k" else "${hz}Hz", color = Muted, fontSize = 8.sp)
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("BASS", color = shine, fontSize = 9.sp)
+                        Text("TREBLE", color = shine, fontSize = 9.sp)
+                    }
+                }
+            }
+        }
+        if (error) Text("This device does not support the requested audio effect.", color = Color(0xFFFFB4A9), fontSize = 11.sp)
+        OutlinedButton(onClick = {
+            try {
+                effect?.usePreset(0)
+                levels = List(count) { 0.toShort() }
+                for (i in 0 until count) {
+                    effect?.setBandLevel(i.toShort(), 0)
+                    preferences.edit().putInt("eq_band_$i", 0).apply()
+                }
+            } catch (_: Exception) { error = true }
+        }, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, gold), colors = ButtonDefaults.outlinedButtonColors(contentColor = shine)) {
+            Icon(Icons.Default.RestartAlt, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("RESET EQUALIZER")
         }
     }
 }
