@@ -1336,107 +1336,42 @@ fun SilverPlayerApp() {
                         }
                     }
 
-                    // صفحه اصلی Premium Dark
+                    // صفحه اصلی Black & Gold Luxury
                     else if (selectedTab == "Home") {
+                        item(key = "home_brand_header") {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("SILVER PLAYER", color = Color(0xFFF5D76E), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
+                                    Text("THE ART OF SOUND", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+                                }
+                                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFFF5D76E), Color(0xFF8A6818)))), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.GraphicEq, contentDescription = "Silver Player", tint = Color(0xFF090909), modifier = Modifier.size(25.dp))
+                                }
+                            }
+                        }
                         item(key = "home_featured") {
-                            Card(
-                                modifier = Modifier.fillMaxWidth().height(190.dp).clickable { selectedTab = "ForYou" },
-                                shape = RoundedCornerShape(26.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
-                                border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.55f))
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize().background(
-                                        Brush.linearGradient(
-                                            listOf(Color(0xFF38280B), Color(0xFF17120A), Color(0xFF080808))
-                                        )
-                                    ).padding(20.dp)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.78f),
-                                        verticalArrangement = Arrangement.spacedBy(9.dp)
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = NeonBlue, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(7.dp))
-                                            Text("SILVER EXCLUSIVE MIX", color = NeonBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-                                        }
-                                        Text("Music in\nYour Life", color = Color.White, fontSize = 27.sp, lineHeight = 30.sp, fontWeight = FontWeight.Black)
-                                        Text("A sound made around your taste.", color = Muted, fontSize = 11.sp)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("LISTEN NOW", color = NeonBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                            Spacer(Modifier.width(8.dp))
-                                            Icon(Icons.Default.PlayCircleFilled, contentDescription = "Play your mix", tint = NeonBlue, modifier = Modifier.size(30.dp))
+                            Card(modifier = Modifier.fillMaxWidth().height(248.dp).clickable { selectedTab = "ForYou" }, shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)), border = BorderStroke(1.dp, Color(0xFFD4AF37).copy(alpha = 0.65f))) {
+                                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF49350D), Color(0xFF211909), Color(0xFF090909)))).padding(20.dp)) {
+                                    Box(Modifier.align(Alignment.CenterEnd).size(166.dp).clip(RoundedCornerShape(100.dp)).background(Brush.radialGradient(listOf(Color(0xFFF5D76E).copy(alpha = .38f), Color(0xFF17120A), Color.Transparent))), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.size(126.dp).clip(RoundedCornerShape(100.dp)).background(Color(0xFF080808)).border(1.dp, Color(0xFFD4AF37).copy(alpha = .8f), RoundedCornerShape(100.dp)), contentAlignment = Alignment.Center) {
+                                            Box(Modifier.size(92.dp).clip(RoundedCornerShape(100.dp)).background(Brush.radialGradient(listOf(Color(0xFFB88A25), Color(0xFF17120A), Color(0xFF050505)))), contentAlignment = Alignment.Center) {
+                                                Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color(0xFFF5D76E), modifier = Modifier.size(36.dp))
+                                            }
                                         }
                                     }
-                                    Icon(
-                                        Icons.Default.Headphones,
-                                        contentDescription = null,
-                                        tint = Color(0xFFD4AF37).copy(alpha = 0.28f),
-                                        modifier = Modifier.align(Alignment.CenterEnd).size(112.dp)
-                                    )
+                                    Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.68f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text("PREMIUM COLLECTION", color = Color(0xFFF5D76E), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                                        Text("Your music.\nYour moment.", color = Color.White, fontSize = 28.sp, lineHeight = 31.sp, fontWeight = FontWeight.Black)
+                                        Text("A refined listening experience.", color = Color(0xFFC5BDAA), fontSize = 11.sp)
+                                        Button(onClick = { selectedTab = "ForYou" }, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color(0xFF090909)), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+                                            Text("EXPLORE MIX", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                            Spacer(Modifier.width(6.dp))
+                                            Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        }
+                                    }
                                 }
                             }
                         }
-                        item(key = "home_quick_access_heading") {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("QUICK ACCESS", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
-                                Text("YOUR MUSIC", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
-                            }
-                        }
-                        item(key = "home_quick_access") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                ExploreCard(title = "Library", subtitle = "On device", icon = Icons.Default.Folder, color = NeonBlue, modifier = Modifier.weight(1f), onClick = {
-                                    selectedTab = "Library"; searchQuery = ""
-                                    if (audioTracks.isEmpty()) {
-                                        if (hasAudioPermission(context)) refreshLibrary() else permissionLauncher.launch(audioPermission())
-                                    }
-                                })
-                                ExploreCard(title = "Online", subtitle = "Discover", icon = Icons.Default.Cloud, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Online" })
-                            }
-                        }
-                        item(key = "home_quick_access_second") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved", icon = Icons.Default.Favorite, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
-                                ExploreCard(title = "Playlists", subtitle = "${playlists.size} collections", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Playlists" })
-                            }
-                        }
-                        item(key = "home_mood_heading") {
-                            Text("EXPLORE YOUR SOUND", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        }
-                        item(key = "home_explore_row_one") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ExploreCard(title = "AI DJ", subtitle = "Smart mixes", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.weight(1f), onClick = { selectedTab = "AiDJ" })
-                                ExploreCard(title = "Radio", subtitle = "Live stations", icon = Icons.Default.Radio, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Radio" })
-                            }
-                        }
-                        item(key = "home_explore_row_two") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFFD4AF37), modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
-                                ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFD4AF37), modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
-                            }
-                        }
-                        item(key = "home_collection_heading") {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("YOUR COLLECTION", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { selectedTab = "Library"; searchQuery = "" }) { Text("SEE ALL", color = NeonBlue) }
-                            }
-                        }
-                        item(key = "home_library_card") {
-                            ExploreCard(title = "Music Library", subtitle = "${audioTracks.size} songs on this device", icon = Icons.Default.LibraryMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = {
-                                selectedTab = "Library"
-                                searchQuery = ""
-                                if (audioTracks.isEmpty()) {
-                                    if (hasAudioPermission(context)) refreshLibrary()
-                                    else permissionLauncher.launch(audioPermission())
-                                }
-                            })
-                        }
-                        item(key = "home_recent_card") {
-                            ExploreCard(title = "Recently Played", subtitle = "${recentlyPlayedIds.size} tracks in your history", icon = Icons.Default.History, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
-                        }
-                    }
-
                     else if (selectedTab == "Playlists") {
                         item(key = "playlists_header") {
                             Row(
@@ -1989,20 +1924,20 @@ fun ExploreCard(
 
     Card(
         modifier = modifier
-            .height(105.dp)
+            .height(112.dp)
             .clickable {
                 onClick()
             },
 
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
 
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF101010)
+            containerColor = Color(0xFF11100D)
         ),
 
         border = BorderStroke(
             1.dp,
-            color.copy(alpha = 0.35f)
+            color.copy(alpha = 0.42f)
         )
     ) {
 
