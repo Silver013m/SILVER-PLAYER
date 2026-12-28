@@ -575,9 +575,11 @@ fun SilverPlayerApp() {
         }
     }
 
-    val searchOnline: () -> Unit = {
-        val query = onlineQuery.trim()
+    val searchOnlineFor: (String) -> Unit = { requestedQuery ->
+        val query = requestedQuery.trim()
         if (query.isNotEmpty() && !loadingOnline) {
+            onlineQuery = query
+            onlineTracks = emptyList()
             scope.launch {
                 loadingOnline = true
                 onlineError = ""
@@ -586,16 +588,17 @@ fun SilverPlayerApp() {
                         searchOnlineTracks(query)
                     }
                     if (onlineTracks.isEmpty()) {
-                        onlineError = "No preview tracks found. Try another search."
+                        onlineError = "No preview tracks found for this query. Try another title or artist."
                     }
                 } catch (e: Exception) {
-                    onlineError = "Online search failed. Check your internet connection."
+                    onlineError = "Online search failed. Check your internet connection and try again."
                 } finally {
                     loadingOnline = false
                 }
             }
         }
     }
+    val searchOnline: () -> Unit = { searchOnlineFor(onlineQuery) }
 
     val loadRadio: () -> Unit = {
         if (!loadingRadio && radioStations.isEmpty()) {
@@ -1264,6 +1267,14 @@ fun SilverPlayerApp() {
                         item(key = "discover_online") {
                             ExploreCard(title = "Online Music", subtitle = "Search songs and listen to preview clips", icon = Icons.Default.Cloud, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Online" })
                         }
+                        item(key = "discover_persian_search") {
+                            ExploreCard(title = "Persian Music Search", subtitle = "Search Persian song and artist names", icon = Icons.Default.MusicNote, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = {
+                                onlineQuery = ""
+                                onlineTracks = emptyList()
+                                onlineError = "Enter a Persian song or artist name. Current catalog provider may have limited regional coverage."
+                                selectedTab = "Online"
+                            })
+                        }
                         item(key = "discover_radio") {
                             ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
                         }
@@ -1275,8 +1286,8 @@ fun SilverPlayerApp() {
                     else if (selectedTab == "Tools") {
                         item(key = "tools_voice_search") {
                             VoiceSearchCard(onResult = { recognized ->
-                                onlineQuery = recognized
                                 selectedTab = "Online"
+                                searchOnlineFor(recognized)
                             })
                         }
                         item(key = "tools_downloads") {
