@@ -895,52 +895,38 @@ fun SilverPlayerApp() {
                     // عنوان صفحه
 
                     item(key = "page_title") {
-
-                        Column {
-
+                        Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("SILVER  /  ${selectedTab.uppercase()}", color = Color(0xFFD4AF37), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
                             Text(
                                 when (selectedTab) {
-                                    "Library" -> "MY LIBRARY"
-                                    "Discover" -> "DISCOVER"
-                                    "Tools" -> "YOUR TOOLS"
-                                    "Favorites" -> "FAVORITES"
-                                    "Search" -> "SEARCH MUSIC"
-                                    "Radio" -> "INTERNET RADIO"
-                                    "NowPlaying" -> "NOW PLAYING"
-                                    "Driving" -> "DRIVING MODE"
-                                    "RoadTrip" -> "SILVER ROAD TRIP"
-                                    "AiDJ" -> "SILVER AI DJ"
-                                    "Queue" -> "PLAY QUEUE"
-                                    "History" -> "LISTENING HISTORY"
-                                    "ForYou" -> "MADE FOR YOU"
-                                    "Settings" -> "PLAYER SETTINGS"
+                                    "Library" -> "My Library"
+                                    "Discover" -> "Discover"
+                                    "Tools" -> "Your Tools"
+                                    "Favorites" -> "Favorites"
+                                    "Search" -> "Search Music"
+                                    "Radio" -> "Internet Radio"
+                                    "NowPlaying" -> "Now Playing"
+                                    "Driving" -> "Driving Mode"
+                                    "RoadTrip" -> "Silver Road Trip"
+                                    "AiDJ" -> "Silver AI DJ"
+                                    "Queue" -> "Play Queue"
+                                    "History" -> "Listening History"
+                                    "ForYou" -> "Made For You"
+                                    "Settings" -> "Player Settings"
                                     else -> "Feel the music."
                                 },
-                                color = Color.White,
-                                fontSize = 25.sp,
-                                fontWeight = FontWeight.Bold
+                                color = Color.White, fontSize = 29.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.5).sp
                             )
-
-                            Text(
-                                when (selectedTab) {
-                                    "Library" ->
-                                        "${audioTracks.size} songs found"
-
-                                    "Favorites" ->
-                                        "${filteredTracks.size} favorite songs"
-
-                                    "Radio" ->
-                                        "Worldwide stations"
-
-                                    else ->
-                                        "Your world. Your sound."
-                                },
-                                color = Muted,
-                                fontSize = 13.sp
-                            )
+                            Text(when (selectedTab) {
+                                "Library" -> "${audioTracks.size} tracks in your collection"
+                                "Favorites" -> "${filteredTracks.size} saved favorites"
+                                "Radio" -> "Curated stations from around the world"
+                                "Home" -> "A refined listening experience"
+                                else -> "Your world. Your sound."
+                            }, color = Color(0xFFAAA397), fontSize = 12.sp)
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color(0xFFD4AF37), Color(0xFF493F2B), Color.Transparent))))
                         }
                     }
-
                     if (selectedTab == "RoadTrip") {
                         item(key = "road_trip_screen") {
                             RoadTripScreen(
