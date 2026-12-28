@@ -47,10 +47,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.style.TextOverflow
 
-private val Background = Color(0xFF080812)
-private val NeonPurple = Color(0xFFB44CFF)
-private val NeonBlue = Color(0xFF36CFFF)
-private val Muted = Color(0xFF9995AA)
+private val Background = Color(0xFF050505)
+private val NeonPurple = Color(0xFFD4AF37)
+private val NeonBlue = Color(0xFFF5D76E)
+private val Muted = Color(0xFFA8A8A8)
 
 data class AudioTrack(
     val id: Long,
@@ -1048,7 +1048,7 @@ fun SilverPlayerApp() {
                                 if (player == null || player.mediaItemCount == 0) Text("Your playback queue is empty.", color = Muted)
                                 else for (index in 0 until player.mediaItemCount) {
                                     val mediaItem = player.getMediaItemAt(index)
-                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)), shape = RoundedCornerShape(14.dp)) {
+                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)), shape = RoundedCornerShape(14.dp)) {
                                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text("${index + 1}", color = NeonBlue, modifier = Modifier.width(28.dp))
                                             Column(Modifier.weight(1f)) {
@@ -1116,7 +1116,7 @@ fun SilverPlayerApp() {
                             ExploreCard(title = "Online Music", subtitle = "Search songs and listen to preview clips", icon = Icons.Default.Cloud, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Online" })
                         }
                         item(key = "discover_radio") {
-                            ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
+                            ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
                         }
                         item(key = "discover_ai") {
                             ExploreCard(title = "SILVER AI DJ", subtitle = "Mood mixes and music surprises", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
@@ -1131,16 +1131,16 @@ fun SilverPlayerApp() {
                             }
                         }
                         item(key = "tools_road_trip") {
-                            ExploreCard(title = "SILVER ROAD TRIP", subtitle = "Build a playlist for your journey time", icon = Icons.Default.Route, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
+                            ExploreCard(title = "SILVER ROAD TRIP", subtitle = "Build a playlist for your journey time", icon = Icons.Default.Route, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "RoadTrip" })
                         }
                         item(key = "tools_driving") {
-                            ExploreCard(title = "Driving Mode", subtitle = "Large, distraction-reduced playback controls", icon = Icons.Default.DirectionsCar, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
+                            ExploreCard(title = "Driving Mode", subtitle = "Large, distraction-reduced playback controls", icon = Icons.Default.DirectionsCar, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Driving" })
                         }
                         item(key = "tools_queue") {
                             ExploreCard(title = "Play Queue", subtitle = "Manage what plays next", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Queue" })
                         }
                         item(key = "tools_history") {
-                            ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFF00E6B8), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
+                            ExploreCard(title = "Listening History", subtitle = "${recentlyPlayedIds.size} recently played tracks", icon = Icons.Default.History, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "History" })
                         }
                         item(key = "tools_for_you") {
                             ExploreCard(title = "Made for You", subtitle = "Recommendations based on your listening habits", icon = Icons.Default.AutoAwesome, color = Color(0xFFFFC857), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "ForYou" })
@@ -1164,7 +1164,7 @@ fun SilverPlayerApp() {
                             Card(
                                 modifier = Modifier.fillMaxWidth().clickable { selectedTab = "ForYou" },
                                 shape = RoundedCornerShape(24.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF171B2A))
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF101010))
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1193,7 +1193,7 @@ fun SilverPlayerApp() {
                         }
                         item(key = "home_explore_row_two") {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFF00E6B8), modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
+                                ExploreCard(title = "Road Trip", subtitle = "Music for drives", icon = Icons.Default.Route, color = Color(0xFFD4AF37), modifier = Modifier.weight(1f), onClick = { selectedTab = "RoadTrip" })
                                 ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved songs", icon = Icons.Default.Favorite, color = Color(0xFFFF7C9F), modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
                             }
                         }
@@ -1253,7 +1253,7 @@ fun SilverPlayerApp() {
                             items(playlists, key = { it.name }) { playlist ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth().clickable { selectedPlaylistName = playlist.name },
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Row(
@@ -1314,7 +1314,7 @@ fun SilverPlayerApp() {
                                     shape = RoundedCornerShape(18.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = NeonPurple,
-                                        unfocusedBorderColor = Color(0xFF30283E),
+                                        unfocusedBorderColor = Color(0xFF211B10),
                                         focusedTextColor = Color.White,
                                         unfocusedTextColor = Color.White,
                                         cursorColor = NeonBlue
@@ -1418,7 +1418,7 @@ fun SilverPlayerApp() {
                                             label = { Text(label, fontSize = 11.sp) },
                                             leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                             colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = Color(0xFF29203D),
+                                                selectedContainerColor = Color(0xFF2A2110),
                                                 selectedLabelColor = NeonBlue,
                                                 selectedLeadingIconColor = NeonBlue,
                                                 labelColor = Muted,
@@ -1482,7 +1482,7 @@ fun SilverPlayerApp() {
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = NeonPurple,
                                     unfocusedBorderColor =
-                                        Color(0xFF30283E),
+                                        Color(0xFF211B10),
                                     focusedTextColor = Color.White,
                                     unfocusedTextColor = Color.White,
                                     cursorColor = NeonBlue
@@ -1608,7 +1608,7 @@ fun SilverPlayerApp() {
                 // نوار ناوبری
 
                 NavigationBar(
-                    containerColor = Color(0xFF10101D),
+                    containerColor = Color(0xFF080808),
                     contentColor = Color.White
                 ) {
                     val tabs = listOf(
@@ -1634,7 +1634,7 @@ fun SilverPlayerApp() {
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = NeonBlue,
                                 selectedTextColor = NeonBlue,
-                                indicatorColor = Color(0xFF29203D),
+                                indicatorColor = Color(0xFF2A2110),
                                 unselectedIconColor = Muted,
                                 unselectedTextColor = Muted
                             )
@@ -1666,7 +1666,7 @@ fun AudioTrackRow(
         shape = RoundedCornerShape(15.dp),
 
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF171522)
+            containerColor = Color(0xFF101010)
         ),
 
         border = BorderStroke(
@@ -1687,7 +1687,7 @@ fun AudioTrackRow(
                 modifier = Modifier
                     .size(45.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF29203D)),
+                    .background(Color(0xFF2A2110)),
 
                 contentAlignment = Alignment.Center
             ) {
@@ -1774,7 +1774,7 @@ fun ExploreCard(
         shape = RoundedCornerShape(20.dp),
 
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF171522)
+            containerColor = Color(0xFF101010)
         ),
 
         border = BorderStroke(
@@ -1861,8 +1861,8 @@ fun MiniPlayer(
             .background(
                 Brush.horizontalGradient(
                     listOf(
-                        Color(0xFF251438),
-                        Color(0xFF142033)
+                        Color(0xFF241B08),
+                        Color(0xFF111111)
                     )
                 )
             )
@@ -1973,7 +1973,7 @@ fun MiniPlayer(
             colors = SliderDefaults.colors(
                 thumbColor = NeonBlue,
                 activeTrackColor = NeonPurple,
-                inactiveTrackColor = Color(0xFF494052)
+                inactiveTrackColor = Color(0xFF49412F)
             ),
 
             modifier = Modifier
@@ -2011,7 +2011,7 @@ private fun PlaylistTrackRow(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
         shape = RoundedCornerShape(14.dp)
     ) {
         Row(
