@@ -1287,6 +1287,12 @@ fun SilverPlayerApp() {
                     }
 
                     else if (selectedTab == "Tools") {
+                        item(key = "tools_voice_search") {
+                            VoiceSearchCard(onResult = { recognized ->
+                                onlineQuery = recognized
+                                selectedTab = "Online"
+                            })
+                        }
                         item(key = "tools_downloads") {
                             ExploreCard(title = "Download Manager", subtitle = "Manage permitted audio downloads", icon = Icons.Default.Download, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Downloads" })
                         }
