@@ -1162,24 +1162,65 @@ fun SilverPlayerApp() {
                     else if (selectedTab == "Home") {
                         item(key = "home_featured") {
                             Card(
-                                modifier = Modifier.fillMaxWidth().clickable { selectedTab = "ForYou" },
-                                shape = RoundedCornerShape(24.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF101010))
+                                modifier = Modifier.fillMaxWidth().height(190.dp).clickable { selectedTab = "ForYou" },
+                                shape = RoundedCornerShape(26.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
+                                border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.55f))
                             ) {
-                                Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("FEATURED MIX", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                                        Spacer(Modifier.weight(1f))
-                                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = NeonPurple)
+                                Box(
+                                    modifier = Modifier.fillMaxSize().background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF38280B), Color(0xFF17120A), Color(0xFF080808))
+                                        )
+                                    ).padding(20.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.78f),
+                                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = NeonBlue, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(7.dp))
+                                            Text("SILVER EXCLUSIVE MIX", color = NeonBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                                        }
+                                        Text("Music in\nYour Life", color = Color.White, fontSize = 27.sp, lineHeight = 30.sp, fontWeight = FontWeight.Black)
+                                        Text("A sound made around your taste.", color = Muted, fontSize = 11.sp)
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("LISTEN NOW", color = NeonBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                            Spacer(Modifier.width(8.dp))
+                                            Icon(Icons.Default.PlayCircleFilled, contentDescription = "Play your mix", tint = NeonBlue, modifier = Modifier.size(30.dp))
+                                        }
                                     }
-                                    Text("Your Sound.", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                                    Text("A mix shaped by your listening taste.", color = Muted, fontSize = 12.sp)
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("MADE FOR YOU", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.weight(1f))
-                                        Icon(Icons.Default.PlayCircleFilled, contentDescription = "Open Made for You", tint = NeonBlue, modifier = Modifier.size(38.dp))
-                                    }
+                                    Icon(
+                                        Icons.Default.Headphones,
+                                        contentDescription = null,
+                                        tint = Color(0xFFD4AF37).copy(alpha = 0.28f),
+                                        modifier = Modifier.align(Alignment.CenterEnd).size(112.dp)
+                                    )
                                 }
+                            }
+                        }
+                        item(key = "home_quick_access_heading") {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("QUICK ACCESS", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+                                Text("YOUR MUSIC", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                            }
+                        }
+                        item(key = "home_quick_access") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                ExploreCard(title = "Library", subtitle = "On device", icon = Icons.Default.Folder, color = NeonBlue, modifier = Modifier.weight(1f), onClick = {
+                                    selectedTab = "Library"; searchQuery = ""
+                                    if (audioTracks.isEmpty()) {
+                                        if (hasAudioPermission(context)) refreshLibrary() else permissionLauncher.launch(audioPermission())
+                                    }
+                                })
+                                ExploreCard(title = "Online", subtitle = "Discover", icon = Icons.Default.Cloud, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Online" })
+                            }
+                        }
+                        item(key = "home_quick_access_second") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                ExploreCard(title = "Favorites", subtitle = "${favoriteIds.size} saved", icon = Icons.Default.Favorite, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Favorites"; searchQuery = "" })
+                                ExploreCard(title = "Playlists", subtitle = "${playlists.size} collections", icon = Icons.Default.QueueMusic, color = NeonBlue, modifier = Modifier.weight(1f), onClick = { selectedTab = "Playlists" })
                             }
                         }
                         item(key = "home_mood_heading") {
