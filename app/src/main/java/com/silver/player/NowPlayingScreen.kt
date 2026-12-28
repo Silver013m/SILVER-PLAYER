@@ -187,7 +187,20 @@ fun NowPlayingScreen(
             Text(formatDuration(duration), color = Color(0xFFA8A8A8), fontSize = 11.sp)
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
+        if (playing) {
+            GoldAudioVisualizer(modifier = Modifier.fillMaxWidth().height(48.dp))
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("SILVER SOUND • READY", color = Color(0xFFA8A8A8), fontSize = 9.sp, letterSpacing = 2.sp)
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onPrevious, modifier = Modifier.size(54.dp)) {
                 Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(34.dp))
@@ -276,5 +289,40 @@ fun NowPlayingScreen(
             }
         }
         Spacer(Modifier.height(18.dp))
+    }
+}
+
+
+@Composable
+private fun GoldAudioVisualizer(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "goldVisualizer")
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(31) { index ->
+            val peak = if (index % 7 == 0) 0.95f else if (index % 3 == 0) 0.72f else 0.48f
+            val level by transition.animateFloat(
+                initialValue = 0.12f,
+                targetValue = peak,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 320 + (index % 6) * 95, delayMillis = index * 24),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "goldBar$index"
+            )
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .fillMaxHeight(level.coerceIn(0.12f, 1f))
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFF5D76E), Color(0xFFD4AF37), Color(0xFF8C6819))
+                        )
+                    )
+            )
+        }
     }
 }
