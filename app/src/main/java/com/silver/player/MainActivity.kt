@@ -58,7 +58,9 @@ data class AudioTrack(
     val artist: String,
     val duration: Long,
     val uri: Uri,
-    val artworkUri: Uri?
+    val artworkUri: Uri?,
+    val dateAdded: Long = 0L,
+    val sizeBytes: Long = 0L
 )
 
 class MainActivity : ComponentActivity() {
@@ -97,7 +99,9 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
         MediaStore.Audio.Media.TITLE,
         MediaStore.Audio.Media.ARTIST,
         MediaStore.Audio.Media.DURATION,
-        MediaStore.Audio.Media.ALBUM_ID
+        MediaStore.Audio.Media.ALBUM_ID,
+        MediaStore.Audio.Media.DATE_ADDED,
+        MediaStore.Audio.Media.SIZE
     )
 
     val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
@@ -129,6 +133,8 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
             MediaStore.Audio.Media.DURATION
         )
         val albumIdColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+        val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+        val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
 
         while (cursor.moveToNext()) {
 
@@ -142,6 +148,8 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
 
             val duration = cursor.getLong(durationColumn)
             val albumId = cursor.getLong(albumIdColumn)
+            val dateAdded = cursor.getLong(dateAddedColumn)
+            val sizeBytes = cursor.getLong(sizeColumn)
             val artworkUri = if (albumId > 0L) Uri.parse("content://media/external/audio/albumart/$albumId") else null
 
             val uri = Uri.withAppendedPath(
@@ -156,7 +164,9 @@ private fun queryAudioTracks(context: Context): List<AudioTrack> {
                     artist,
                     duration,
                     uri,
-                    artworkUri
+                    artworkUri,
+                    dateAdded,
+                    sizeBytes
                 )
             )
         }
@@ -256,6 +266,9 @@ fun SilverPlayerApp() {
 
     var searchQuery by remember {
         mutableStateOf("")
+    }
+    var librarySort by remember {
+        mutableStateOf(preferences.getString("library_sort", "recent") ?: "recent")
     }
 
 
@@ -627,11 +640,12 @@ fun SilverPlayerApp() {
         audioTracks,
         searchQuery,
         selectedTab,
-        favoriteIds
+        favoriteIds,
+        librarySort
     ) {
         derivedStateOf {
 
-            audioTracks.filter { track ->
+            val matches = audioTracks.filter { track ->
 
                 val matchesSearch =
                     track.title.contains(
@@ -648,6 +662,11 @@ fun SilverPlayerApp() {
                     track.id.toString() in favoriteIds
 
                 matchesSearch && matchesTab
+            }
+            when (librarySort) {
+                "alphabetical" -> matches.sortedBy { it.title.trim().lowercase(java.util.Locale.ROOT) }
+                "size" -> matches.sortedByDescending { it.sizeBytes }
+                else -> matches.sortedByDescending { it.dateAdded }
             }
         }
     }
@@ -1498,6 +1517,38 @@ fun SilverPlayerApp() {
                                                 iconColor = Muted
                                             )
                                         )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (selectedTab == "Library" || selectedTab == "Favorites") {
+                            item(key = "library_sort_controls") {
+                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text("SORT BY", color = NeonBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                                        listOf(
+                                            Triple("recent", "Latest added", Icons.Default.Schedule),
+                                            Triple("alphabetical", "A–Z", Icons.Default.SortByAlpha),
+                                            Triple("size", "Largest size", Icons.Default.Storage)
+                                        ).forEach { (key, label, icon) ->
+                                            FilterChip(
+                                                selected = librarySort == key,
+                                                onClick = {
+                                                    librarySort = key
+                                                    preferences.edit().putString("library_sort", key).apply()
+                                                },
+                                                label = { Text(label, fontSize = 10.sp) },
+                                                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = Color(0xFF2A2110),
+                                                    selectedLabelColor = NeonBlue,
+                                                    selectedLeadingIconColor = NeonBlue,
+                                                    labelColor = Muted,
+                                                    iconColor = Muted
+                                                )
+                                            )
+                                        }
                                     }
                                 }
                             }
