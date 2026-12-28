@@ -1358,6 +1358,7 @@ fun SilverPlayerApp() {
                                 }
                             }
                         }
+                    }
                     else if (selectedTab == "Playlists") {
                         item(key = "playlists_header") {
                             Row(
