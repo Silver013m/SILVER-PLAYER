@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -61,7 +62,7 @@ fun NowPlayingScreen(
     }
     val context = LocalContext.current
     var artwork by remember(artworkUri) { mutableStateOf<Bitmap?>(null) }
-    var artworkAccent by remember(artworkUri) { mutableStateOf(Color(0xFFB44CFF)) }
+    var artworkAccent by remember(artworkUri) { mutableStateOf(Color(0xFFD4AF37)) }
     val animatedAccent by animateColorAsState(
         targetValue = artworkAccent,
         animationSpec = tween(durationMillis = 900),
@@ -105,13 +106,9 @@ fun NowPlayingScreen(
             }
             val hsv = FloatArray(3)
             if (vivid != null) android.graphics.Color.colorToHSV(vivid, hsv)
-            artworkAccent = if (vivid != null && hsv[1] > 0.18f && hsv[2] > 0.20f) {
-                Color(vivid)
-            } else {
-                Color(0xFFB44CFF)
-            }
+            artworkAccent = Color(0xFFD4AF37)
         } else {
-            artworkAccent = Color(0xFFB44CFF)
+            artworkAccent = Color(0xFFD4AF37)
         }
     }
 
@@ -125,18 +122,19 @@ fun NowPlayingScreen(
             }
             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("NOW PLAYING", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, fontSize = 13.sp)
-                Text("SILVER PLAYER", color = Color(0xFF9995AA), fontSize = 9.sp, letterSpacing = 2.sp)
+                Text("SILVER PLAYER", color = Color(0xFFA8A8A8), fontSize = 9.sp, letterSpacing = 2.sp)
             }
             IconButton(onClick = onSleepTimer) {
-                Icon(Icons.Default.Bedtime, contentDescription = "Sleep timer", tint = Color(0xFF36CFFF))
+                Icon(Icons.Default.Bedtime, contentDescription = "Sleep timer", tint = Color(0xFFF5D76E))
             }
         }
 
         Spacer(Modifier.height(20.dp))
         Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).aspectRatio(1f)
+            modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 340.dp).aspectRatio(1f)
+                .scale(if (playing) glowScale else 1f)
                 .clip(RoundedCornerShape(30.dp))
-                .background(Brush.linearGradient(listOf(animatedAccent.copy(alpha = 0.48f), Color(0xFF182B49), Color(0xFF101522))))
+                .background(Brush.linearGradient(listOf(animatedAccent.copy(alpha = 0.48f), Color(0xFF17130A), Color(0xFF090909))))
                 .border(1.dp, animatedAccent.copy(alpha = 0.62f), RoundedCornerShape(30.dp)),
             contentAlignment = Alignment.Center
         ) {
@@ -156,7 +154,7 @@ fun NowPlayingScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         modifier = Modifier.size(126.dp).clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(Color(0xFFB44CFF), Color(0xFF36CFFF)))),
+                            .background(Brush.linearGradient(listOf(Color(0xFFD4AF37), Color(0xFFF5D76E)))),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(72.dp))
@@ -184,14 +182,27 @@ fun NowPlayingScreen(
             onValueChangeFinished = { onSeek(seekValue.toLong()) },
             valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
             enabled = duration > 0,
-            colors = SliderDefaults.colors(thumbColor = animatedAccent, activeTrackColor = animatedAccent, inactiveTrackColor = Color(0xFF494052))
+            colors = SliderDefaults.colors(thumbColor = animatedAccent, activeTrackColor = animatedAccent, inactiveTrackColor = Color(0xFF49412F))
         )
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatDuration(position), color = Color(0xFF36CFFF), fontSize = 11.sp)
-            Text(formatDuration(duration), color = Color(0xFF9995AA), fontSize = 11.sp)
+            Text(formatDuration(position), color = Color(0xFFF5D76E), fontSize = 11.sp)
+            Text(formatDuration(duration), color = Color(0xFFA8A8A8), fontSize = 11.sp)
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
+        if (playing) {
+            GoldAudioVisualizer(modifier = Modifier.fillMaxWidth().height(48.dp))
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("SILVER SOUND • READY", color = Color(0xFFA8A8A8), fontSize = 9.sp, letterSpacing = 2.sp)
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onPrevious, modifier = Modifier.size(54.dp)) {
                 Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(34.dp))
@@ -216,7 +227,7 @@ fun NowPlayingScreen(
                 Icon(
                     Icons.Default.Shuffle,
                     contentDescription = "Shuffle",
-                    tint = if (shuffleEnabled) Color(0xFF36CFFF) else Color(0xFF9995AA),
+                    tint = if (shuffleEnabled) Color(0xFFF5D76E) else Color(0xFFA8A8A8),
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -225,7 +236,7 @@ fun NowPlayingScreen(
                 Icon(
                     if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                     contentDescription = "Repeat",
-                    tint = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color(0xFF36CFFF) else Color(0xFF9995AA)
+                    tint = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color(0xFFF5D76E) else Color(0xFFA8A8A8)
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
@@ -234,7 +245,7 @@ fun NowPlayingScreen(
                         androidx.media3.common.Player.REPEAT_MODE_ALL -> "ALL"
                         else -> "OFF"
                     },
-                    color = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color(0xFF36CFFF) else Color(0xFF9995AA),
+                    color = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color(0xFFF5D76E) else Color(0xFFA8A8A8),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -245,40 +256,75 @@ fun NowPlayingScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
             border = androidx.compose.foundation.BorderStroke(1.dp, animatedAccent.copy(alpha = 0.28f))
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Speed, contentDescription = null, tint = Color(0xFF36CFFF), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Speed, contentDescription = null, tint = Color(0xFFF5D76E), modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("PLAYBACK SPEED", color = Color(0xFFAAA5BA), fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    Text("${speed}x", color = Color(0xFF36CFFF), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("${speed}x", color = Color(0xFFF5D76E), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { option ->
                         val selected = speed == option
                         TextButton(onClick = { onSpeedChange(option) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
-                            Text("${option}x", color = if (selected) Color(0xFF36CFFF) else Color(0xFF9995AA), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp)
+                            Text("${option}x", color = if (selected) Color(0xFFF5D76E) else Color(0xFFA8A8A8), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp)
                         }
                     }
                 }
                 HorizontalDivider(color = Color.White.copy(alpha = 0.07f))
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Bedtime, contentDescription = null, tint = Color(0xFFB44CFF), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Bedtime, contentDescription = null, tint = Color(0xFFD4AF37), modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("SLEEP TIMER", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(if (sleepTimerMinutes > 0) "Playback stops in $sleepTimerMinutes minutes" else "Automatically stop playback", color = Color(0xFF9995AA), fontSize = 10.sp)
+                        Text(if (sleepTimerMinutes > 0) "Playback stops in $sleepTimerMinutes minutes" else "Automatically stop playback", color = Color(0xFFA8A8A8), fontSize = 10.sp)
                     }
                     TextButton(onClick = onSleepTimer) {
-                        Text(if (sleepTimerMinutes > 0) "CHANGE" else "SET", color = Color(0xFF36CFFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(if (sleepTimerMinutes > 0) "CHANGE" else "SET", color = Color(0xFFF5D76E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
         Spacer(Modifier.height(18.dp))
+    }
+}
+
+
+@Composable
+private fun GoldAudioVisualizer(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "goldVisualizer")
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(31) { index ->
+            val peak = if (index % 7 == 0) 0.95f else if (index % 3 == 0) 0.72f else 0.48f
+            val level by transition.animateFloat(
+                initialValue = 0.12f,
+                targetValue = peak,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 320 + (index % 6) * 95, delayMillis = index * 24),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "goldBar$index"
+            )
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .fillMaxHeight(level.coerceIn(0.12f, 1f))
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFF5D76E), Color(0xFFD4AF37), Color(0xFF8C6819))
+                        )
+                    )
+            )
+        }
     }
 }
