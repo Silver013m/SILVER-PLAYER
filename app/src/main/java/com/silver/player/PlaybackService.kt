@@ -29,6 +29,7 @@ class PlaybackService : MediaSessionService() {
         ).build()
 
         val prefs = getSharedPreferences("silver_player_preferences", MODE_PRIVATE)
+        prefs.edit().putInt("audio_session_id", player.audioSessionId).apply()
         fun applyVolumeLeveling(enabled: Boolean) {
             try {
                 loudnessEnhancer?.release()
@@ -50,6 +51,7 @@ class PlaybackService : MediaSessionService() {
         player.addListener(object : androidx.media3.common.Player.Listener {
             @androidx.media3.common.util.UnstableApi
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                prefs.edit().putInt("audio_session_id", audioSessionId).apply()
                 applyVolumeLeveling(prefs.getBoolean("volume_leveling_enabled", false))
             }
         })
