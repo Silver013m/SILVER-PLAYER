@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +31,51 @@ val IranianMusicSites = listOf(
     IranianMusicSite("iran-seda", "Iran Seda", "Iranian radio, live audio and music archive", "https://www.iranseda.ir/"),
     IranianMusicSite("sedara", "Sedara", "Iranian and world music, audio and shared listening", "https://sedara.ir/")
 )
+
+data class IranianLiveStation(
+    val id: String,
+    val name: String,
+    val streamUrl: String
+)
+
+val IranianLiveStations = listOf(
+    IranianLiveStation("radio-iran", "Radio Iran", "https://s1cdn3.iranseda.ir/liveedge/radio-iran/playlist.m3u8"),
+    IranianLiveStation("radio-tehran", "Radio Tehran", "https://s1cdn3.iranseda.ir/liveedge/radio-tehran/playlist.m3u8"),
+    IranianLiveStation("radio-ava", "Radio Ava", "https://s2cdn3.iranseda.ir/liveedge/radio-avaa/playlist.m3u8"),
+    IranianLiveStation("radio-payam", "Radio Payam", "https://s1cdn3.iranseda.ir/liveedge/radio-payam/playlist.m3u8"),
+    IranianLiveStation("radio-eghtesad", "Radio Eghtesad", "https://s2cdn3.iranseda.ir/liveedge/radio-eghtesad/playlist.m3u8")
+)
+
+@Composable
+fun IranianLiveStationRow(station: IranianLiveStation, onPlay: () -> Unit) {
+    val gold = Color(0xFFD4AF37)
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF111111)),
+        border = BorderStroke(1.dp, gold.copy(alpha = 0.30f))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2110)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("LIVE", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(station.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("Iran Seda • HLS live stream", color = Color(0xFFA8A8A8), fontSize = 11.sp)
+            }
+            IconButton(onClick = onPlay) {
+                Icon(Icons.Default.PlayArrow, contentDescription = "Play live stream", tint = gold)
+            }
+        }
+    }
+}
 
 @Composable
 fun IranianMusicSiteRow(site: IranianMusicSite, onClick: () -> Unit) {
