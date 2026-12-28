@@ -1309,6 +1309,15 @@ fun SilverPlayerApp() {
                                 selectedTab = "Online"
                             })
                         }
+                        item(key = "discover_radiojavan") {
+                            ExploreCard(title = "Radio Javan", subtitle = "Open the official Persian music search and player", icon = Icons.Default.OpenInBrowser, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = {
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.radiojavan.com/search")))
+                                } catch (_: Exception) {
+                                    errorMessage = "Could not open Radio Javan."
+                                }
+                            })
+                        }
                         item(key = "discover_radio") {
                             ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
                         }
