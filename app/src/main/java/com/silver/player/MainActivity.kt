@@ -911,6 +911,7 @@ fun SilverPlayerApp() {
                                     "Queue" -> "PLAY QUEUE"
                                     "History" -> "LISTENING HISTORY"
                                     "ForYou" -> "MADE FOR YOU"
+                                    "Settings" -> "PLAYER SETTINGS"
                                     else -> "Feel the music."
                                 },
                                 color = Color.White,
@@ -1065,6 +1066,162 @@ fun SilverPlayerApp() {
                             }
                         }
                     }
+                    else if (selectedTab == "Settings") {
+                        item(key = "settings_appearance") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("APPEARANCE", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
+                                    shape = RoundedCornerShape(20.dp),
+                                    border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.35f))
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            Modifier.size(44.dp).clip(RoundedCornerShape(13.dp))
+                                                .background(Brush.linearGradient(listOf(Color(0xFFD4AF37), Color(0xFF17120A)))),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Default.Palette, contentDescription = null, tint = Color.White)
+                                        }
+                                        Spacer(Modifier.width(13.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Gold Luxury", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                            Text("Deep black • metallic gold • silver", color = Muted, fontSize = 11.sp)
+                                        }
+                                        Icon(Icons.Default.CheckCircle, contentDescription = "Active theme", tint = NeonBlue)
+                                    }
+                                }
+                            }
+                        }
+                        item(key = "settings_playback") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("PLAYBACK", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
+                                    shape = RoundedCornerShape(20.dp),
+                                    border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.28f))
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("Shuffle playback", color = Color.White, fontWeight = FontWeight.Medium)
+                                                Text("Play tracks in random order", color = Muted, fontSize = 11.sp)
+                                            }
+                                            Switch(
+                                                checked = shuffleEnabled,
+                                                onCheckedChange = { enabled ->
+                                                    shuffleEnabled = enabled
+                                                    controller?.shuffleModeEnabled = enabled
+                                                    preferences.edit().putBoolean("shuffle_enabled", enabled).apply()
+                                                },
+                                                colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF080808), checkedTrackColor = NeonBlue)
+                                            )
+                                        }
+                                        HorizontalDivider(color = Color(0xFF302719))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("Volume leveling", color = Color.White, fontWeight = FontWeight.Medium)
+                                                Text("Enable the app's soft loudness boost", color = Muted, fontSize = 11.sp)
+                                            }
+                                            Switch(
+                                                checked = volumeLevelingEnabled,
+                                                onCheckedChange = { enabled ->
+                                                    volumeLevelingEnabled = enabled
+                                                    preferences.edit().putBoolean("volume_leveling_enabled", enabled).apply()
+                                                },
+                                                colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF080808), checkedTrackColor = NeonBlue)
+                                            )
+                                        }
+                                        HorizontalDivider(color = Color(0xFF302719))
+                                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text("Playback speed", color = Color.White, fontWeight = FontWeight.Medium)
+                                                    Text("Adjust the current player speed", color = Muted, fontSize = 11.sp)
+                                                }
+                                                Text(String.format("%.2fx", playbackSpeed), color = NeonBlue, fontWeight = FontWeight.Bold)
+                                            }
+                                            Slider(
+                                                value = playbackSpeed,
+                                                onValueChange = { speed ->
+                                                    playbackSpeed = speed
+                                                    controller?.setPlaybackParameters(PlaybackParameters(speed, 1f))
+                                                },
+                                                onValueChangeFinished = {
+                                                    preferences.edit().putFloat("playback_speed", playbackSpeed).apply()
+                                                },
+                                                valueRange = 0.5f..2f,
+                                                steps = 14,
+                                                colors = SliderDefaults.colors(
+                                                    thumbColor = NeonBlue,
+                                                    activeTrackColor = NeonBlue,
+                                                    inactiveTrackColor = Color(0xFF493F2B)
+                                                )
+                                            )
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text("0.5x", color = Muted, fontSize = 10.sp)
+                                                Text("1.0x", color = Muted, fontSize = 10.sp)
+                                                Text("2.0x", color = Muted, fontSize = 10.sp)
+                                            }
+                                        }
+                                        HorizontalDivider(color = Color(0xFF302719))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("Repeat mode", color = Color.White, fontWeight = FontWeight.Medium)
+                                                Text(
+                                                    when (repeatMode) {
+                                                        Player.REPEAT_MODE_ONE -> "Repeat current track"
+                                                        Player.REPEAT_MODE_ALL -> "Repeat entire queue"
+                                                        else -> "Repeat off"
+                                                    },
+                                                    color = Muted,
+                                                    fontSize = 11.sp
+                                                )
+                                            }
+                                            TextButton(onClick = {
+                                                val next = when (repeatMode) {
+                                                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
+                                                    Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
+                                                    else -> Player.REPEAT_MODE_OFF
+                                                }
+                                                repeatMode = next
+                                                controller?.repeatMode = next
+                                                preferences.edit().putInt("repeat_mode", next).apply()
+                                            }) {
+                                                Text("CHANGE", color = NeonBlue, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        item(key = "settings_timer") {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable { showSleepTimer = true },
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)),
+                                shape = RoundedCornerShape(18.dp),
+                                border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.25f))
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Bedtime, contentDescription = null, tint = NeonBlue)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Sleep timer", color = Color.White, fontWeight = FontWeight.Medium)
+                                        Text("Schedule playback to stop", color = Muted, fontSize = 11.sp)
+                                    }
+                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted)
+                                }
+                            }
+                        }
+                        item(key = "settings_about") {
+                            Text("SILVER PLAYER  •  GOLD LUXURY EDITION", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp))
+                        }
+                    }
                     else if (selectedTab == "ForYou") {
                         item(key = "for_you_screen") {
                             val recommended = audioTracks.sortedWith(compareByDescending<AudioTrack> { playCounts[it.id] ?: 0 }.thenByDescending { it.id.toString() in favoriteIds }.thenBy { recentlyPlayedIds.indexOf(it.id).let { index -> if (index < 0) Int.MAX_VALUE else index } }).take(30)
@@ -1124,6 +1281,9 @@ fun SilverPlayerApp() {
                     }
 
                     else if (selectedTab == "Tools") {
+                        item(key = "tools_settings") {
+                            ExploreCard(title = "Player Settings", subtitle = "Gold Luxury appearance and playback controls", icon = Icons.Default.Settings, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Settings" })
+                        }
                         item(key = "tools_intro") {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("YOUR MUSIC TOOLS", color = NeonBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
