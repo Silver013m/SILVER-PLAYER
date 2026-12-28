@@ -208,7 +208,8 @@ fun NowPlayingScreen(
     onRepeatCycle: () -> Unit,
     onSeek: (Long) -> Unit,
     onSpeedChange: (Float) -> Unit,
-    onSleepTimer: () -> Unit
+    onSleepTimer: () -> Unit,
+    onLyricsUpdate: (String, String) -> Unit
 ) {
     var seekValue by remember(position, duration) {
         mutableFloatStateOf(position.toFloat().coerceIn(0f, duration.coerceAtLeast(1L).toFloat()))
@@ -263,6 +264,12 @@ fun NowPlayingScreen(
         } else {
             translationLoading = false
         }
+    }
+
+    LaunchedEffect(activeLyricIndex, translatedLyrics, lyricLines, lyricsSynced) {
+        val currentLine = if (lyricsSynced) lyricLines.getOrNull(activeLyricIndex)?.text.orEmpty() else ""
+        val currentTranslation = if (lyricsSynced) translatedLyrics.getOrNull(activeLyricIndex).orEmpty() else ""
+        onLyricsUpdate(currentLine, currentTranslation)
     }
 
     LaunchedEffect(activeLyricIndex, lyricsExpanded, lyricsSynced) {
