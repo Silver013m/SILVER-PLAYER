@@ -39,11 +39,11 @@ data class IranianLiveStation(
 )
 
 val IranianLiveStations = listOf(
-    IranianLiveStation("radio-iran", "Radio Iran", "https://s1cdn3.iranseda.ir/liveedge/radio-iran/playlist.m3u8"),
-    IranianLiveStation("radio-tehran", "Radio Tehran", "https://s1cdn3.iranseda.ir/liveedge/radio-tehran/playlist.m3u8"),
-    IranianLiveStation("radio-ava", "Radio Ava", "https://s2cdn3.iranseda.ir/liveedge/radio-avaa/playlist.m3u8"),
-    IranianLiveStation("radio-payam", "Radio Payam", "https://s1cdn3.iranseda.ir/liveedge/radio-payam/playlist.m3u8"),
-    IranianLiveStation("radio-eghtesad", "Radio Eghtesad", "https://s2cdn3.iranseda.ir/liveedge/radio-eghtesad/playlist.m3u8")
+    IranianLiveStation("radio-iran", "Radio Iran", "https://cdnw.telewebion.com/radioiran/live/playlist.m3u8"),
+    IranianLiveStation("radio-tehran", "Radio Tehran", "https://cdnw.telewebion.com/radiotehran/live/playlist.m3u8"),
+    IranianLiveStation("radio-payam", "Radio Payam", "https://cdnw.telewebion.com/radiopayam/live/playlist.m3u8"),
+    IranianLiveStation("radio-saba", "Radio Saba", "https://cdnw.telewebion.com/radiosaba/live/playlist.m3u8"),
+    IranianLiveStation("radio-namayesh", "Radio Namayesh", "https://cdnw.telewebion.com/radionamayesh/live/playlist.m3u8")
 )
 
 @Composable
