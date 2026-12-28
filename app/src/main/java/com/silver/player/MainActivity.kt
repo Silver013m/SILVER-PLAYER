@@ -258,13 +258,6 @@ fun SilverPlayerApp() {
         mutableStateOf("")
     }
 
-    var onlineQuery by remember { mutableStateOf("") }
-    var onlineTracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
-    var radioStations by remember { mutableStateOf<List<RadioStation>>(emptyList()) }
-    var loadingOnline by remember { mutableStateOf(false) }
-    var loadingRadio by remember { mutableStateOf(false) }
-    var onlineError by remember { mutableStateOf("") }
-    var radioError by remember { mutableStateOf("") }
 
     var loadingLibrary by remember {
         mutableStateOf(false)
@@ -573,85 +566,6 @@ fun SilverPlayerApp() {
         } catch (e: Exception) {
 
             errorMessage = "Could not play this song."
-        }
-    }
-
-    val searchOnlineFor: (String) -> Unit = { requestedQuery ->
-        val query = requestedQuery.trim()
-        if (query.isNotEmpty() && !loadingOnline) {
-            onlineQuery = query
-            onlineTracks = emptyList()
-            scope.launch {
-                loadingOnline = true
-                onlineError = ""
-                try {
-                    onlineTracks = withContext(Dispatchers.IO) {
-                        searchOnlineTracks(query)
-                    }
-                    if (onlineTracks.isEmpty()) {
-                        onlineError = "No preview tracks found for this query. Try another title or artist."
-                    }
-                } catch (e: Exception) {
-                    onlineError = "Online search failed. Check your internet connection and try again."
-                } finally {
-                    loadingOnline = false
-                }
-            }
-        }
-    }
-    val searchOnline: () -> Unit = { searchOnlineFor(onlineQuery) }
-
-    val loadRadio: () -> Unit = {
-        if (!loadingRadio && radioStations.isEmpty()) {
-            scope.launch {
-                loadingRadio = true
-                radioError = ""
-                try {
-                    radioStations = withContext(Dispatchers.IO) {
-                        loadPopularRadioStations()
-                    }
-                    if (radioStations.isEmpty()) {
-                        radioError = "No stations were returned. Try again later."
-                    }
-                } catch (e: Exception) {
-                    radioError = "Could not load radio stations. Check your internet connection."
-                } finally {
-                    loadingRadio = false
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == "Radio") loadRadio()
-    }
-
-    fun playOnlineStream(title: String, artist: String, streamUrl: String) {
-        val player = controller
-        if (player == null) {
-            errorMessage = "Player is still connecting."
-            return
-        }
-        try {
-            val item = MediaItem.Builder()
-                .setUri(streamUrl)
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(title)
-                        .setArtist(artist)
-                        .build()
-                )
-                .build()
-            player.setMediaItem(item)
-            player.prepare()
-            player.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
-            player.play()
-            currentTitle = title
-            currentArtist = artist
-            currentArtworkUri = null
-            errorMessage = ""
-        } catch (e: Exception) {
-            errorMessage = "Could not start online playback."
         }
     }
 
@@ -1299,27 +1213,7 @@ fun SilverPlayerApp() {
                             }
                         }
                         item(key = "discover_online") {
-                            ExploreCard(title = "Online Music", subtitle = "Search songs and listen to preview clips", icon = Icons.Default.Cloud, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Online" })
-                        }
-                        item(key = "discover_persian_search") {
-                            ExploreCard(title = "Persian Music Search", subtitle = "Search Persian song and artist names", icon = Icons.Default.MusicNote, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = {
-                                onlineQuery = ""
-                                onlineTracks = emptyList()
-                                onlineError = "Enter a Persian song or artist name. Current catalog provider may have limited regional coverage."
-                                selectedTab = "Online"
-                            })
-                        }
-                        item(key = "discover_radiojavan") {
-                            ExploreCard(title = "Radio Javan", subtitle = "Open the official Persian music search and player", icon = Icons.Default.OpenInBrowser, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = {
-                                try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.radiojavan.com/search")))
-                                } catch (_: Exception) {
-                                    errorMessage = "Could not open Radio Javan."
-                                }
-                            })
-                        }
-                        item(key = "discover_radio") {
-                            ExploreCard(title = "World Radio", subtitle = "Explore live stations from around the world", icon = Icons.Default.Radio, color = Color(0xFFD4AF37), modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Radio" })
+                            ExploreCard(title = "Iranian Music", subtitle = "Open trusted Persian music platforms", icon = Icons.Default.Cloud, color = NeonBlue, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "Online" })
                         }
                         item(key = "discover_ai") {
                             ExploreCard(title = "SILVER AI DJ", subtitle = "Mood mixes and music surprises", icon = Icons.Default.AutoAwesome, color = NeonPurple, modifier = Modifier.fillMaxWidth(), onClick = { selectedTab = "AiDJ" })
@@ -1329,8 +1223,8 @@ fun SilverPlayerApp() {
                     else if (selectedTab == "Tools") {
                         item(key = "tools_voice_search") {
                             VoiceSearchCard(onResult = { recognized ->
-                                selectedTab = "Online"
-                                searchOnlineFor(recognized)
+                                searchQuery = recognized
+                                selectedTab = "Library"
                             })
                         }
                         item(key = "tools_downloads") {
@@ -1491,101 +1385,28 @@ fun SilverPlayerApp() {
                         }
                     }
 
-                    // جستجوی آنلاین موسیقی و رادیوی اینترنتی
+                    // Iranian music platforms only
 
                     else if (selectedTab == "Online") {
-
-                        item(key = "online_search_box") {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedTextField(
-                                    value = onlineQuery,
-                                    onValueChange = { onlineQuery = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    placeholder = { Text("Search song or artist...", color = Muted) },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Search, contentDescription = null, tint = NeonBlue)
-                                    },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(18.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = NeonPurple,
-                                        unfocusedBorderColor = Color(0xFF211B10),
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        cursorColor = NeonBlue
-                                    )
-                                )
-                                Button(
-                                    onClick = searchOnline,
-                                    enabled = onlineQuery.isNotBlank() && !loadingOnline,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
-                                ) {
-                                    if (loadingOnline) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            color = Color.White,
-                                            strokeWidth = 2.dp
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                    }
-                                    Text("Search online previews")
-                                }
-                                Text(
-                                    "Search uses iTunes preview clips. Track availability depends on your region.",
-                                    color = Muted,
-                                    fontSize = 11.sp
-                                )
-                                if (onlineError.isNotEmpty()) {
-                                    Text(onlineError, color = Color(0xFFFF6B80), fontSize = 12.sp)
-                                }
+                        item(key = "iranian_music_intro") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("IRANIAN MUSIC PLATFORMS", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text("Browse Persian music through the platforms' official websites. Playback and downloads follow each site's own rules.", color = Muted, fontSize = 12.sp)
                             }
                         }
-
-                        items(onlineTracks, key = { it.id }) { track ->
-                            OnlineTrackRow(track = track) {
-                                playOnlineStream(track.title, track.artist, track.previewUrl)
+                        items(IranianMusicSites, key = { it.id }) { site ->
+                            IranianMusicSiteRow(site = site) {
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(site.url)))
+                                } catch (_: Exception) {
+                                    errorMessage = "Could not open " + site.name + "."
+                                }
                             }
                         }
                     }
 
                     else if (selectedTab == "Downloads") {
                         item(key = "downloads_screen") { DownloadManagerScreen() }
-                    }
-
-                    else if (selectedTab == "Radio") {
-
-                        item(key = "radio_intro") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    "WORLD RADIO",
-                                    color = Color.White,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    "Live internet stations from the Radio Browser directory.",
-                                    color = Muted,
-                                    fontSize = 12.sp
-                                )
-                                if (loadingRadio) {
-                                    CircularProgressIndicator(color = NeonBlue)
-                                }
-                                if (radioError.isNotEmpty()) {
-                                    Text(radioError, color = Color(0xFFFF6B80), fontSize = 12.sp)
-                                    TextButton(onClick = {
-                                        radioStations = emptyList()
-                                        loadRadio()
-                                    }) { Text("Retry", color = NeonBlue) }
-                                }
-                            }
-                        }
-
-                        items(radioStations, key = { it.id }) { station ->
-                            RadioStationRow(station = station) {
-                                playOnlineStream(station.name, station.country, station.streamUrl)
-                            }
-                        }
                     }
 
                     else if (selectedTab == "Driving") {
